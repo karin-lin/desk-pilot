@@ -1,0 +1,52 @@
+; 测试笼子第三版。新语法（老语法会漏掉 37 种操作，见 lists/ops_v1.txt），默认全禁。
+; 参数：APP=被测程序全路径  APPDIR=它所在的包  RUN=这一次运行自己的目录  BOOK=账本目录（能往里写，不能删、不能改名）  FENCE=围栏文件  DATA=只读用例目录
+; 小口子：SELF=能起自己（只给要起守护进程的那组）  SND=列出系统音频组件（离线混音要用，没有音频设备服务）  OCR=本机认合成图上的字。默认都关
+(version 3)
+(deny default)
+; 「默认」两个字管不到的几类，点名禁
+(deny mach-task-special-port* process-codesigning* system-privilege process-info* iokit-get-properties dynamic-code-generation nvram* file-link file-clone)
+; 下面这几样照样是禁，只是不往系统日志里写。它们早就逐条查明无害、核对时也不数，每个进程却要写三百多行，系统一忙就把日志的缓冲挤满，害得真正要核对的二十几行丢掉（12-23 03:20 碰到的）
+(deny iokit-get-properties (with no-report) (iokit-property "IOClassNameOverride" "Ejectable" "Removable" "IOMediaIcon" "Protocol Characteristics"))
+(deny file-test-existence (with no-report) (subpath "/Library") (subpath "/AppleInternal") (literal "/private/var/tmp") (literal "/Users/Shared") (literal "/Applications/Utilities") (literal "/private/etc") (regex #"^/usr/s?bin/[a-z0-9]+$") (literal "/bin/sh") (literal "/bin/zsh") (literal "/Users") (path-ancestors (param "APPDIR")) (literal (string-append (param "ME") "/Library")) (literal "/Volumes") (literal "/Applications") (literal "/private/var/folders") (literal "/System/Volumes/Data") (literal "/private/etc/hosts") (literal "/dev/tty") (literal "/dev/console") (literal "/dev/dtracehelper") (literal "/dev/autofs_nowait"))
+(deny file-read-metadata (with no-report) (literal "/System/Volumes/Data"))
+(deny sysctl-read (with no-report) (sysctl-name "kern.bootargs"))
+(deny system-mac-syscall (with no-report) (require-all (mac-policy-name "Sandbox") (mac-syscall-number 4)))
+(import "dyld-support.sb")
+; 程序能起来的最低要求：能发系统调用（能不能做成还要过下面各条）、能装系统自带的库
+(allow mach-bootstrap)
+(allow syscall*)
+(allow system-fcntl)
+; 下面这条不开，系统加载器会不声不响地不装围栏（12-23 试出来的），程序照样起来。所以围栏在不在不能靠猜，要看它自己报到
+(allow system-mac-syscall (require-all (mac-policy-name "AMFI") (mac-syscall-number 90)))
+(allow process-info* (target self))
+(allow process-codesigning-status-get (target self))
+(allow file-read* file-test-existence (subpath "/System/Library") (subpath "/usr/lib") (subpath "/usr/share") (subpath "/private/var/db/timezone") (subpath "/System/Applications"))
+(allow file-map-executable (subpath "/System/Library") (subpath "/usr/lib"))
+; 被测程序、围栏、只读用例、自己的运行目录
+(allow file-read* file-test-existence file-map-executable (subpath (param "APPDIR")) (literal (param "FENCE")))
+(allow file-read* file-test-existence (subpath (param "DATA")))
+(allow file-read* file-write* file-test-existence (subpath (param "RUN")))
+(allow file-read* file-test-existence file-write-create file-write-data (subpath (param "BOOK")))
+(deny file-write-unlink file-write-flags file-write-mode file-write-owner (subpath (param "BOOK")))
+(deny file-write-setugid file-write-xattr)
+(deny file-link file-clone)
+; 「有没有这个文件」这一问，内核有时按 /tmp/… 这个别名来判，所以同一个目录两种写法都给（不给的话程序会以为自己的目录不存在）
+(define (alias p) (if (and (> (string-length p) 9) (string=? (substring p 0 9) "/private/")) (substring p 8 (string-length p)) p))
+(allow file-read-metadata file-test-existence (subpath (alias (param "RUN"))) (subpath (alias (param "BOOK"))) (subpath (alias (param "APPDIR"))) (literal (alias (param "FENCE"))) (subpath (alias (param "DATA"))))
+(allow file-read-metadata file-test-existence (path-ancestors (alias (param "RUN"))) (path-ancestors (alias (param "BOOK"))) (path-ancestors (alias (param "APPDIR"))) (path-ancestors (alias (param "FENCE"))) (path-ancestors (alias (param "DATA"))))
+; 走到上面这些目录要经过的各级，只许看有没有，不许列里面有什么
+(allow file-read-metadata file-test-existence (literal "/etc") (literal "/tmp") (literal "/var") (literal "/private/etc/localtime") (literal "/etc/localtime") (subpath "/var/db/timezone") (path-ancestors (param "RUN")) (path-ancestors (param "BOOK")) (path-ancestors (param "APPDIR")) (path-ancestors (param "FENCE")) (path-ancestors (param "DATA")))
+; 设备只有空设备、零、随机数
+(allow file-read* file-test-existence file-write-data (literal "/dev/null") (literal "/dev/zero"))
+(allow file-read* file-test-existence (literal "/dev/random") (literal "/dev/urandom"))
+; 只能查机器型号、系统版本这类。进程清单 kern.proc、别人的启动参数 kern.procargs2、电脑名都不给
+(allow sysctl-read (sysctl-name-prefix "hw.") (sysctl-name "kern.osversion" "kern.osproductversion" "kern.osproductversioncompat" "kern.osrelease" "kern.ostype" "kern.version" "kern.iossupportversion" "kern.osvariant_status" "kern.bootsessionuuid" "kern.boottime" "kern.ngroups" "kern.argmax" "kern.maxfilesperproc" "kern.usrstack64" "kern.willshutdown" "kern.secure_kernel" "kern.tcsm_available" "kern.tcsm_enable" "vm.malloc_ranges" "vm.page_pageable_internal_count" "sysctl.proc_translated" "security.mac.lockdown_mode_state"))
+; 能起的程序只有它自己；信号只能发给自己
+(allow process-exec* (literal (param "APP")))
+(allow signal (target self))
+(when (param "SELF") (allow process-fork) (allow signal (target children)))
+; 系统服务：一个都不开（窗口、剪贴板、启动服务、辅助功能、权限、录屏、声音、钥匙串、偏好设置、通知、日志都查不到）
+(when (param "SND") (allow mach-lookup (global-name "com.apple.audio.AudioComponentRegistrar")))
+; 认字口子一共放行五样，逐样去掉试过，少一样都认不出来（12-23）：进程之间共用的图块、显卡、显卡插件的两个名字、显卡小程序的编译服务、看一眼显卡扩展目录里有没有东西。
+; 神经网络、图像缩放硬件不给也认得出。最后两条不是放行：每编译一小段显卡程序就要问一次临时目录在哪，一次认字问四五百回，照样禁，只是不写日志
+(when (param "OCR") (allow iokit-open-service (iokit-registry-entry-class "IOSurfaceRoot" "AGXAcceleratorG16G")) (allow iokit-open-user-client (iokit-user-client-class "IOSurfaceRootUserClient" "AGXDeviceUserClient")) (allow iokit-get-properties (require-all (iokit-registry-entry-class "AGXAcceleratorG16G") (iokit-property "MetalPluginName" "MetalPluginClassName"))) (allow mach-lookup (xpc-service-name "com.apple.MTLCompilerService")) (allow file-read-metadata file-test-existence (subpath "/Library/GPUBundles")) (deny mach-lookup (with no-report) (global-name "com.apple.bsd.dirhelper") (global-name "com.apple.system.opendirectoryd.membership")) (deny file-test-existence (with no-report) (subpath "/var/folders")))

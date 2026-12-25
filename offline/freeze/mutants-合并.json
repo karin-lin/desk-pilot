@@ -1,0 +1,643 @@
+[
+ {
+  "name": "快速：他插了话还照旧稿做",
+  "file": "Agent",
+  "edits": [
+   [
+    "if hasWords { quick = nil }; plan = quick",
+    "plan = quick"
+   ],
+   [
+    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil }",
+    "if plan == nil { quick = nil }"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：往回滚反了",
+  "file": "Hand",
+  "edits": [
+   [
+    "else { return nil }; return !r.up }",
+    "else { return nil }; return r.up }"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：他自己滚过也当知道方向",
+  "file": "Hand",
+  "edits": [
+   [
+    "abs(v.doubleValue - r.to) < 0.005",
+    "v.doubleValue < 9"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：滚一点不对齐整行",
+  "file": "Reflex",
+  "edits": [
+   [
+    "guard n < 1, full > 1, let area",
+    "guard n < 0, full > 1, let area"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：表头底下的行也数",
+  "file": "Reflex",
+  "edits": [
+   [
+    "where c.minY <= r.minY + 2",
+    "where c.minY <= r.minY - 9999"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：做过的不告诉 Claude",
+  "file": "Reflex",
+  "edits": [
+   [
+    "\"The app already did the first part of this request itself: \" + done.joined(separator: \"; \") + \". Do not repeat that. \"",
+    "\"\""
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：本机做完就当开过场",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !asked, freshSession { seen = false; toldMenus = toldBefore; lock",
+    "if !asked, freshSession { lock"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：露一半的行也敢数",
+  "file": "Reflex",
+  "edits": [
+   [
+    "allSatisfy({ $0.part > 0.75 })",
+    "allSatisfy({ $0.part > 0.05 })"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：别处的列混着数",
+  "file": "Reflex",
+  "edits": [
+   [
+    "$0.r.midX > area.minX && $0.r.midX < area.maxX && abs($0.r.minX - x.minX) < 3 && ",
+    ""
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：认不全也做",
+  "file": "Reflex",
+  "edits": [
+   [
+    "return m.count == parts.count ? m : nil",
+    "return m.isEmpty ? nil : m"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "后半句：又喊过停也照做",
+  "file": "Voice",
+  "edits": [
+   [
+    "e.opened == opened, (lastStop ?? 0) <= t.number else",
+    "e.opened == opened else"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：暂停关麦开了别的也照做",
+  "file": "Voice",
+  "edits": [
+   [
+    "e.capture == capture, e.pause == pause, e.opened == opened, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：四十五秒长句也照做",
+  "file": "Voice",
+  "edits": [
+   [
+    "case .go(let s) where !t.split && !t.turned",
+    "case .go(let s) where !t.turned"
+   ],
+   [
+    "e.t === t, t.number > revoked, !t.split, ",
+    "e.t === t, t.number > revoked, "
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：自己念的也当他说的",
+  "file": "Voice",
+  "edits": [
+   [
+    "    case .go(let s) where own(s): echoed(s)",
+    "    case .go(let s) where own(s) && false: echoed(s)"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：点停以后还接着办",
+  "file": "Panel",
+  "edits": [
+   [
+    "  func stop(said: Bool = false) { dropChase(); ",
+    "  func stop(said: Bool = false) { "
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ],
+  "why": "还有一道：点停会让 halts 加一，收尾时一比就不办了；两道一起拆见「后半句：点停的两道都拆」"
+ },
+ {
+  "name": "后半句：按两次 Esc 以后还接着办",
+  "file": "Panel",
+  "edits": [
+   [
+    "if self.stoodAt.map({ $0 == self.agent.halts }) ?? true, route",
+    "if route"
+   ],
+   [
+    " && chase?.halts == agent.halts",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：做完顺手开排着的",
+  "file": "Panel",
+  "edits": [
+   [
+    "aloud = voice.keep; tasks.hold(true); begin(tasks.add(c.text)",
+    "aloud = voice.keep; begin(tasks.add(c.text)"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：不告诉它前面做到哪",
+  "file": "Agent",
+  "edits": [
+   [
+    "(freshSession ? prior.map { \"\\n\\n\" + $0.words } ?? \"\" : \"\")",
+    "\"\""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "翻页：又开口不作废",
+  "file": "NativeDecision",
+  "edits": [
+   [
+    "revised = turn != nil; pending?.cancelled=true; pending=nil; turn=time",
+    "revised = turn != nil; turn=turn ?? time"
+   ]
+  ],
+  "tests": [
+   "翻页"
+  ]
+ },
+ {
+  "name": "翻页：发出前不再问一次",
+  "file": "NativeDecision",
+  "edits": [
+   [
+    "    guard issued() else {throw CancellationError()}\n",
+    "    _ = issued()\n"
+   ]
+  ],
+  "tests": [
+   "翻页"
+  ]
+ },
+ {
+  "name": "翻页：发出前不看他动没动手",
+  "file": "NativeDecision",
+  "edits": [
+   [
+    "fresh(p,now) && p.claimed && p.consent==true ? p.owner:nil",
+    "fresh(p,now) && p.claimed && p.consent==true ? {true}:nil"
+   ]
+  ],
+  "tests": [
+   "翻页"
+  ]
+ },
+ {
+  "name": "翻页：写了没动静也说成了",
+  "file": "NativeDecision",
+  "edits": [
+   [
+    "abs(value-target)<0.001, value != before",
+    "value > -1"
+   ]
+  ],
+  "tests": [
+   "翻页"
+  ]
+ },
+ {
+  "name": "翻页：两处能滚随便挑",
+  "file": "NativeDecision",
+  "edits": [
+   [
+    "guard candidates.count==1,",
+    "guard candidates.count>=1,"
+   ]
+  ],
+  "tests": [
+   "翻页"
+  ]
+ },
+ {
+  "name": "快速：Claude 接手以后本机又插手",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil }",
+    "if !w.isEmpty { quick = nil; plan = nil }"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：没做成也说做过了",
+  "file": "Agent",
+  "edits": [
+   [
+    "quick!.did(stuck ? [] : r.did, odd: good ? [] : stuck ? ",
+    "quick!.did(stuck ? [] : r.did + (good ? [] : res), odd: true ? [] : stuck ? "
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：再往回就弹回去",
+  "file": "Hand",
+  "edits": [
+   [
+    "rolled = (w, back ? !up : up, to)",
+    "rolled = (w, up, to)"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：Claude 往回滚过也反着推",
+  "file": "Agent",
+  "edits": [
+   [
+    "if asked, turning { hand?.unroll() }",
+    "_ = turning"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：Claude 说的第二个当眼前的",
+  "file": "Agent",
+  "edits": [
+   [
+    "heard.asks || heard.spoke && q.picks",
+    "heard.asks || q.picks && false"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：Claude 在等回答也自己做",
+  "file": "Agent",
+  "edits": [
+   [
+    "heard.asks || heard.spoke && q.picks",
+    "heard.spoke && q.picks"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：叠着的表头不扣",
+  "file": "Reflex",
+  "edits": [
+   [
+    ".sorted(by: { $0.minY < $1.minY })",
+    ""
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：中间空一行照数",
+  "file": "Reflex",
+  "edits": [
+   [
+    "b.r.minY > a.r.maxY + x.height * 0.5 { return nil }",
+    "b.r.minY > a.r.maxY + x.height * 0.5, !b.r.intersects(area) || !a.r.intersects(area) { return nil }"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：最上面空一行照数",
+  "file": "Reflex",
+  "edits": [
+   [
+    ", seen[0].l.r.minY - area.minY < seen[0].l.r.height * 0.75 else",
+    " else"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：到头了也说做完",
+  "file": "Agent",
+  "edits": [
+   [
+    "let stuck = hand?.ended == true && quick!.rolling",
+    "let stuck = false && quick!.rolling"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：前情被本机用掉",
+  "file": "Agent",
+  "edits": [
+   [
+    "if var p = prior, self.before == nil",
+    "if !asked, false, var p = prior, self.before == nil"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：本机那下被喊停就丢前情",
+  "file": "Agent",
+  "edits": [
+   [
+    "self.before == nil || self.before?.task == task",
+    "self.before == nil"
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "快速：下一页也滚",
+  "file": "Reflex",
+  "edits": [
+   [
+    "if a.hasPrefix(\"一页\") { continue }",
+    ""
+   ]
+  ],
+  "tests": [
+   "快速"
+  ]
+ },
+ {
+  "name": "后半句：正做着的那步不进前情",
+  "file": "Agent",
+  "edits": [
+   [
+    "if _stop, before?.task == story?.task { before?.steps.append(x) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：Esc 只停任务",
+  "file": "Panel",
+  "edits": [
+   [
+    "route.revoke(); if ag.running { ag.stop() } else { ag.overrule(); ag.sight.stop() }",
+    "if ag.running { ag.stop() } else { ag.sight.stop() }"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：没收场时按 Esc 不算",
+  "file": "Panel",
+  "edits": [
+   [
+    "ag.overrule(); ",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：喊停后马上按 Esc 不算",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.number > revoked, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：反悔照做",
+  "file": "Voice",
+  "edits": [
+   [
+    ", !regrets(parts) else { return false }",
+    " else { return false }"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：埋怨照做",
+  "file": "Voice",
+  "edits": [
+   [
+    " && !gripes($0)",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：转述照做",
+  "file": "Voice",
+  "edits": [
+   [
+    " || has($0, \"^(他|她|人家|老师|字幕|视频|电视|电影).{0,4}(说|讲|问|喊)(的是)?$\")",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：补一句算了照做",
+  "file": "Panel",
+  "edits": [
+   [
+    "if agent.stopped, let c = chase, !Words.orders(t) {",
+    "if busy == false, let c = chase, !Words.orders(t) {"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：打了一半的字被清掉",
+  "file": "Panel",
+  "edits": [
+   [
+    "if late.isEmpty, blank { returned = input }",
+    "if late.isEmpty { returned = input }"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：照着选项答的丢了",
+  "file": "Voice",
+  "edits": [
+   [
+    "where own(s): echoed(s); return false",
+    "where own(s): return false"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：请一下不算停",
+  "file": "Voice",
+  "edits": [
+   [
+    "homophone(any ? c : core(s))",
+    "!any && homophone(core(s))"
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ },
+ {
+  "name": "后半句：点停的两道都拆",
+  "file": "Panel",
+  "edits": [
+   [
+    "  func stop(said: Bool = false) { dropChase(); ",
+    "  func stop(said: Bool = false) { "
+   ],
+   [
+    " && chase?.halts == agent.halts",
+    ""
+   ]
+  ],
+  "tests": [
+   "后半句"
+  ]
+ }
+]

@@ -1,0 +1,3898 @@
+[
+ {
+  "name": "认号只看此刻",
+  "file": "Voice",
+  "edits": [
+   [
+    "lock.withLock { open.isEmpty && taken == n }",
+    "lock.withLock { open.isEmpty }"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮"
+  ]
+ },
+ {
+  "name": "说着话也能领号",
+  "file": "Voice",
+  "edits": [
+   [
+    "lock.withLock { open.isEmpty ? taken : nil }",
+    "lock.withLock { taken }"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮"
+  ]
+ },
+ {
+  "name": "旧句放开新句",
+  "file": "Voice",
+  "edits": [
+   [
+    "lock.withLock { only { x, _ in x !== t } } }",
+    "lock.withLock { only { _, _ in false } } }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "断一句全丢",
+  "file": "Voice",
+  "edits": [
+   [
+    "only { _, last in now - last < Self.stall }",
+    "only { _, _ in false }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "开口不计数",
+  "file": "Voice",
+  "edits": [
+   [
+    "taken &+= 1; open.append",
+    "open.append"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮"
+  ]
+ },
+ {
+  "name": "开口不登记",
+  "file": "Voice",
+  "edits": [
+   [
+    "let t = issue(after: a); floor?.take(t); return t",
+    "return issue(after: a)"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "收音不续命",
+  "file": "Voice",
+  "edits": [
+   [
+    "open[i].last = now",
+    "_ = i"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "采集里不续命",
+  "file": "Voice",
+  "edits": [
+   [
+    "if let t = currentUtterance { route.alive(t) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "作废不清",
+  "file": "Voice",
+  "edits": [
+   [
+    "reset(); floor?.clear()",
+    "reset()"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "跨任务不放",
+  "file": "Voice",
+  "edits": [
+   [
+    "var handed = false; defer { if !handed { floor?.free(t) } }",
+    "var handed = false"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "收尾不交代",
+  "file": "Voice",
+  "edits": [
+   [
+    "if live(g) { if let turn { route.lose(turn) }; ended() }",
+    "if live(g) { ended() }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "临发不认号",
+  "file": "Agent",
+  "edits": [
+   [
+    "guard let n, floor.holds(n) else",
+    "guard n != nil else"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮",
+   "写字"
+  ]
+ },
+ {
+  "name": "动手前不问",
+  "file": "Agent",
+  "edits": [
+   [
+    "      try self.mayAct()\n    }; h.floor",
+    "      try self.checkInput()\n    }; h.floor"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮"
+  ]
+ },
+ {
+  "name": "卡住不暂停",
+  "file": "Agent",
+  "edits": [
+   [
+    "case .stuck: speechLost(); floor.drop(); return was",
+    "case .stuck: floor.drop(); return was"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "改口也等说完",
+  "file": "Agent",
+  "edits": [
+   [
+    "case .held: if changedPlan { return was }",
+    "case .held: break"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "等完不比对",
+  "file": "Agent",
+  "edits": [
+   [
+    "guard h.panes.same(h.shown), h.look().same(was) else { throw e.code == Self.unseen.code ? Self.repainted : Self.moved }",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "不管他按⇧反悔",
+  "file": "Agent",
+  "edits": [
+   [
+    "if h.asked { try reins.spurned(); reins.watch() }",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "⇧ 等完不看",
+  "file": "Agent",
+  "edits": [
+   [
+    "try await alive(); try reins.spurned(); try checkDirection()",
+    "try await alive(); try checkDirection()"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "重来不还原账",
+  "file": "Agent",
+  "edits": [
+   [
+    "h.handled = mine; h.did = Did()",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "写字"
+  ]
+ },
+ {
+  "name": "步前不等",
+  "file": "Agent",
+  "edits": [
+   [
+    "let was = try await quiet(loose ? nil : hand)",
+    "let was: Hand.Look? = nil; _ = loose"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "按钮"
+  ]
+ },
+ {
+  "name": "步前等完不比对",
+  "file": "Agent",
+  "edits": [
+   [
+    "if let was, let h = hand, !h.look().same(was) { throw Self.moved }",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
+  ]
+ },
+ {
+  "name": "开网页前不认号",
+  "file": "Agent",
+  "edits": [
+   [
+    "        try self.mayAct(version)",
+    "        try self.checkInput(version)"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "开网页"
+  ]
+ },
+ {
+  "name": "开网页不等",
+  "file": "Agent",
+  "edits": [
+   [
+    "try await quiet(); try checkInput(version); try ready()",
+    "try checkInput(version); try ready()"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "开网页"
+  ],
+  "why": "不等他说完就去开，逻辑测试里会原地空转不结束：没改坏的 6 秒跑完，改坏的 45 秒还在转"
+ },
+ {
+  "name": "开网页不重来",
+  "file": "Agent",
+  "edits": [
+   [
+    "catch let e as Fail where e.code == \"owner_speaking\" {}",
+    "catch let e as Fail where e.code == \"x\" {}"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "开网页"
+  ]
+ },
+ {
+  "name": "点做不等说完",
+  "file": "Agent",
+  "edits": [
+   [
+    "try await self.quiet(); if self.reins.mark",
+    "if self.reins.mark"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "点做后按键不管",
+  "file": "Agent",
+  "edits": [
+   [
+    "if self.reins.mark(queued: false).keys != k {",
+    "if false {"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "断了不告诉小窗",
+  "file": "Agent",
+  "edits": [
+   [
+    "lost(); pause()",
+    "pause()"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "手上没接",
+  "file": "Agent",
+  "edits": [
+   [
+    "}; h.floor = floor",
+    "}"
+   ]
+  ],
+  "tests": [
+   "单项",
+   "拖动"
+  ]
+ },
+ {
+  "name": "换窗口前不问",
+  "file": "Hand",
+  "edits": [
+   [
+    "func lift(_ w: AXUIElement) throws { try mayFocus(); try beforeInput()",
+    "func lift(_ w: AXUIElement) throws { try mayFocus()"
+   ]
+  ],
+  "tests": [
+   "换窗口"
+  ]
+ },
+ {
+  "name": "滚到可见前不问",
+  "file": "Hand",
+  "edits": [
+   [
+    "try beforeInput(); AXUIElementPerformAction(n.el, \"AXScrollToVisible\"",
+    "AXUIElementPerformAction(n.el, \"AXScrollToVisible\""
+   ]
+  ],
+  "tests": [
+   "真鼠标点"
+  ]
+ },
+ {
+  "name": "不记可能迟到",
+  "file": "Hand",
+  "edits": [
+   [
+    "if Self.took(r) == .yes { did.late = true }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "写了没动静"
+  ]
+ },
+ {
+  "name": "途中不问",
+  "file": "Hand",
+  "edits": [
+   [
+    "if !clear() { throw Fail(\"你在说话，这一步先停下\", \"owner_speaking\") }",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项",
+   "拖动"
+  ]
+ },
+ {
+  "name": "拦下也算用过",
+  "file": "Hand",
+  "edits": [
+   [
+    "reins.free(did.effect != \"none\")",
+    "reins.free()"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "鼠标发出口不问",
+  "file": "Input",
+  "edits": [
+   [
+    "shut || !go || !(clear() || spend(t, p)) { return false } // 没按着",
+    "shut || !go { return false } // 没按着"
+   ]
+  ],
+  "tests": [
+   "按图点",
+   "双击",
+   "真鼠标点"
+  ]
+ },
+ {
+  "name": "按键发出口不问",
+  "file": "Input",
+  "edits": [
+   [
+    "if down ? shut || !go || !clear()",
+    "if down ? shut || !go"
+   ]
+  ],
+  "tests": [
+   "快捷键",
+   "逐字打"
+  ]
+ },
+ {
+  "name": "滚轮发出口不问",
+  "file": "Input",
+  "edits": [
+   [
+    "if shut || !go || !clear() { return false }",
+    "if shut || !go { return false }"
+   ]
+  ],
+  "tests": [
+   "滚轮"
+  ]
+ },
+ {
+  "name": "松开也要问",
+  "file": "Input",
+  "edits": [
+   [
+    "if up ? (r ? right : left) == nil :",
+    "if up ? (r ? right : left) == nil || !clear() :"
+   ]
+  ],
+  "tests": [
+   "单项",
+   "拖动"
+  ]
+ },
+ {
+  "name": "不用再问没记住",
+  "file": "Gate",
+  "edits": [
+   [
+    "{ if waive, i == 1 { grants.waive(key, age) }; throw e }",
+    "{ throw e }"
+   ]
+  ],
+  "tests": [
+   "按图点要问"
+  ]
+ },
+ {
+  "name": "断在半路不暂停",
+  "file": "Voice",
+  "edits": [
+   [
+    "if floor?.has(t) == true, cut(false), taskOpen { interrupted = true }; floor?.free(t)",
+    "floor?.free(t)"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "来源停了空当不记",
+  "file": "Voice",
+  "edits": [
+   [
+    "cut(false), taskOpen { interrupted = true }",
+    "cut(false), false { interrupted = true }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "有话就关麦不暂停",
+  "file": "Voice",
+  "edits": [
+   [
+    "let gap = broken(), held = interrupted || pending != nil || gap; floor?.clear()",
+    "let held = interrupted || pending != nil; floor?.clear()"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "关麦不清",
+  "file": "Voice",
+  "edits": [
+   [
+    "|| gap; floor?.clear()",
+    "|| gap"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "清空语音不暂停",
+  "file": "Voice",
+  "edits": [
+   [
+    "let gap = broken(), held = interrupted || pending != nil || gap\n",
+    "let held = interrupted || pending != nil\n"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "长句"
+  ]
+ },
+ {
+  "name": "收尾空当断了不记",
+  "file": "Voice",
+  "edits": [
+   [
+    "cut(false) && taskOpen }",
+    "cut(false) && false }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "停住了也说没停住",
+  "file": "Agent",
+  "edits": [
+   [
+    "不改就直接点“继续”\" : \"\"), false) } // 已经停着了：不用再停，可得让他知道\n    return !on",
+    "不改就直接点“继续”\" : \"\"), false) }\n    return true"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "没得停也说停住了",
+  "file": "Agent",
+  "edits": [
+   [
+    "不改就直接点“继续”\" : \"\"), false) } // 已经停着了：不用再停，可得让他知道\n    return !on",
+    "不改就直接点“继续”\" : \"\"), false) }\n    return false"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "作废的句子永远不放",
+  "file": "Voice",
+  "edits": [
+   [
+    "else { if final { spill(t, text) }; return }",
+    "else { return }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "作废的句子当场放",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.fresh == capture && halt else { if final",
+    "t.fresh == capture && halt else { floor?.free(t); if final"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "喊停当场放",
+  "file": "Voice",
+  "edits": [
+   [
+    "defer { if final, !follow(t, text) { floor?.free(t) } }",
+    "defer { if final { _ = follow(t, text) }; floor?.free(t) }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "喊停定稿不放",
+  "file": "Voice",
+  "edits": [
+   [
+    "defer { if final, !follow(t, text) { floor?.free(t) } }",
+    "defer { if final { _ = follow(t, text) } }"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "出字不续命",
+  "file": "Voice",
+  "edits": [
+   [
+    "      floor?.alive(t)\n      let active",
+    "      let active"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "满了不接着开",
+  "file": "Voice",
+  "edits": [
+   [
+    "finish(&out, more: true); do { let s = levels",
+    "finish(&out, more: true); if false { let s = levels"
+   ]
+  ],
+  "tests": [
+   "长句"
+  ]
+ },
+ {
+  "name": "换段不重估背景",
+  "file": "Voice",
+  "edits": [
+   [
+    "let s = levels.sorted(); floor = s[s.count / 5]; talking = true",
+    "talking = true"
+   ]
+  ],
+  "tests": [
+   "长句"
+  ]
+ },
+ {
+  "name": "从头重说照做",
+  "file": "Agent",
+  "edits": [
+   [
+    "if reply.void { continue } // 等的时候",
+    "// 等的时候"
+   ],
+   [
+    "if reply.void { continue }; if pausing",
+    "if pausing"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "断线照做",
+  "file": "Agent",
+  "edits": [
+   [
+    "if reply.done { _ = try reply.whole() } // 等的时候那边断了",
+    "// 等的时候那边断了"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
+  ]
+ },
+ {
+  "name": "做了一半也重来",
+  "file": "Agent",
+  "edits": [
+   [
+    "h.did.effect == \"none\", !h.did.late",
+    "!h.did.late"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
+  ]
+ },
+ {
+  "name": "写过还重来",
+  "file": "Agent",
+  "edits": [
+   [
+    "!h.did.late /* 写过一下、可能迟到，再写就成了两遍 */, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "写了没动静"
+  ]
+ },
+ {
+  "name": "让过鼠标还重来",
+  "file": "Agent",
+  "edits": [
+   [
+    ", h.did.waits == 0 /* 已经让过他一回鼠标 */",
+    ""
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
+  ]
+ },
+ {
+  "name": "迟到不报",
+  "file": "Agent",
+  "edits": [
+   [
+    "tardy(); let x = hand?.did",
+    "let x = hand?.did"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
+  ]
+ },
+ {
+  "name": "接管时迟到不报",
+  "file": "Agent",
+  "edits": [
+   [
+    "tardy(); let c = reins.cut",
+    "let c = reins.cut"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "出声也算重复",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !(r.hushed && r.real == 0 || idle) { repeats = raw == last && !rolling ? repeats + 1 : 0; last = raw; lastListed = listed } else if",
+    "repeats = raw == last && !rolling && !(r.hushed && r.real == 0 || idle) ? repeats + 1 : 0; last = raw; lastListed = listed; if"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "出声不报合计",
+  "file": "Agent",
+  "edits": [
+   [
+    "r.hushed = !half; r.cutIn = true; why = \"the owner was speaking\"",
+    "r.hushed = true"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "等说话算进时限",
+  "file": "Agent",
+  "edits": [
+   [
+    "        gone += hushed; hushed = 0\n        if r.unsent",
+    "        hushed = 0\n        if r.unsent"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没接到发出口",
+  "file": "Hand",
+  "edits": [
+   [
+    "; I.heed(clear)",
+    ""
+   ]
+  ],
+  "tests": [
+   "按图点",
+   "双击",
+   "真鼠标点"
+  ]
+ },
+ {
+  "name": "滚动条没回音照滚",
+  "file": "Hand",
+  "edits": [
+   [
+    "if r == .cannotComplete { did.doubt(Self.mute); return }",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "重来前不看模型",
+  "file": "Agent",
+  "edits": [
+   [
+    "try await quiet(); try await alive(); try",
+    "try await quiet(); try"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "重来前只看断没看重说",
+  "file": "Agent",
+  "edits": [
+   [
+    "if reply.void { throw Self.restated }; if try await",
+    "if try await"
+   ]
+  ],
+  "tests": [
+   "逻辑"
+  ]
+ },
+ {
+  "name": "做了一半也不计数",
+  "file": "Agent",
+  "edits": [
+   [
+    "Self.moved.code].contains(e.code) { r.hushed = !half;",
+    "Self.moved.code].contains(e.code) { r.hushed = true;"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "做成过也不计数",
+  "file": "Agent",
+  "edits": [
+   [
+    "!(r.hushed && r.real == 0 || idle)",
+    "!(r.hushed || idle)"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "窗口多少不算耽误",
+  "file": "Agent",
+  "edits": [
+   [
+    "r.hushed = was != nil; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "开口就不等清单",
+  "file": "Scope",
+  "edits": [
+   [
+    "return (error as? Fail)?.code == \"owner_speaking\" }",
+    "return false }"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "续段当新的一句",
+  "file": "Voice",
+  "edits": [
+   [
+    "route.begin(after: head.isEmpty ? lastUtterance : nil)",
+    "route.begin()"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "永远跟上一句",
+  "file": "Voice",
+  "edits": [
+   [
+    "route.begin(after: head.isEmpty ? lastUtterance : nil)",
+    "route.begin(after: lastUtterance)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没记上一段",
+  "file": "Voice",
+  "edits": [
+   [
+    "lastUtterance = currentUtterance; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "喊停不管后半段",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.closed = true; t.breath.dead = true; t.breath.halted = true; t.cry = true;",
+    "t.closed = true; t.cry = true;"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "超时不管后半段",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.expired = true; t.breath.dead = true }",
+    "t.expired = true }"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "作废后急停也不认",
+  "file": "Voice",
+  "edits": [
+   [
+    "!t.breath.dead || t.fresh == capture && halt else",
+    "!t.breath.dead else"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "作废后什么都认",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.capture == capture && !t.breath.dead || ",
+    "t.capture == capture || "
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "续段用新代号",
+  "file": "Voice",
+  "edits": [
+   [
+    "Ticket($0.epoch, $0.pause, $0.capture, fresh: capture",
+    "Ticket(epoch, pause, capture, fresh: capture"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "换过收音还认急停",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.fresh == capture && halt else",
+    "halt else"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "收尾一下不限回数",
+  "file": "Input",
+  "edits": [
+   [
+    "last1 = nil; spent = true; return true",
+    "return true"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "收尾一下不限位置",
+  "file": "Input",
+  "edits": [
+   [
+    "left != nil, last1 == p else",
+    "left != nil, last1 != nil else"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "收尾一下不限拖动",
+  "file": "Input",
+  "edits": [
+   [
+    "guard t == .leftMouseDragged, left != nil",
+    "guard left != nil"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没按着也放",
+  "file": "Input",
+  "edits": [
+   [
+    "left != nil, last1 == p else",
+    "last1 == p else"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "开门不清许可",
+  "file": "Input",
+  "edits": [
+   [
+    "last1 = nil; spent = false; go = true",
+    "go = true"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "用过又能再要",
+  "file": "Input",
+  "edits": [
+   [
+    "last1 = spent ? nil : p",
+    "last1 = p"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "收尾那一下不要许可",
+  "file": "Scope",
+  "edits": [
+   [
+    "I.lastly(goal); ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "收尾时开口就拦",
+  "file": "Scope",
+  "edits": [
+   [
+    "catch let e as Fail where e.code == \"owner_speaking\" {}",
+    "catch let e as Fail where e.code == \"x\" {}"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "半路开口就地松",
+  "file": "Scope",
+  "edits": [
+   [
+    "if mine == false { do",
+    "if false { do"
+   ]
+  ],
+  "tests": [
+   "单项",
+   "拖动路过"
+  ]
+ },
+ {
+  "name": "半路开口总往回拖",
+  "file": "Scope",
+  "edits": [
+   [
+    "if mine == false { do",
+    "if true { do"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "起点盖住就不找了",
+  "file": "Scope",
+  "edits": [
+   [
+    "return look(12) ?? look(60)",
+    "return nil"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "找离起点最远的",
+  "file": "Scope",
+  "edits": [
+   [
+    "return zip(few, ours(few)).first { $1 == true }?.0",
+    "return zip(few, ours(few)).reversed().first { $1 == true }?.0"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "开没开口没接",
+  "file": "Hand",
+  "edits": [
+   [
+    "hushed: { !clear() })) }",
+    "hushed: { false })) }"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "认窗口没接",
+  "file": "Hand",
+  "edits": [
+   [
+    "home: { homely(us[0]) }, ours: ours)",
+    "home: { homely(us[0]) })"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "小窗从不放开",
+  "file": "Panel",
+  "edits": [
+   [
+    "defer { switch event { case .preview, .stop: break; default: route.release(ticket) } }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "出字就放开",
+  "file": "Panel",
+  "edits": [
+   [
+    "case .preview, .stop: break; default: route.release(ticket)",
+    "case .stop: break; default: route.release(ticket)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "旧话能点继续",
+  "file": "Panel",
+  "edits": [
+   [
+    "guard voice.route.mayResume(ticket) else { return }; accepted",
+    "accepted"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "超时当说完",
+  "file": "Panel",
+  "edits": [
+   [
+    "resolveCorrection(false, ticket, expired: true)",
+    "resolveCorrection(true, ticket, expired: true)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "暂停不记号",
+  "file": "Panel",
+  "edits": [
+   [
+    "hold = .soon; voice.route.markPause(); agent.pause()",
+    "hold = .soon; agent.pause()"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "暂停没告诉任务",
+  "file": "Panel",
+  "edits": [
+   [
+    "voice.route.markPause(); agent.pause(); withdrawApproval() }",
+    "voice.route.markPause(); withdrawApproval() }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "改口不收确认框",
+  "file": "Panel",
+  "edits": [
+   [
+    "          self.withdrawApproval()\n          self.status",
+    "          self.status"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "定稿不管改口",
+  "file": "Panel",
+  "edits": [
+   [
+    "defer { resolveCorrection(accepted, ticket) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "话没交就放开",
+  "file": "Panel",
+  "edits": [
+   [
+    "      onMain {\n        defer {",
+    "      route.release(ticket)\n      onMain {\n        defer {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "换过任务就不认续段",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.epoch == epoch || t.split && t.breath.ends == ends",
+    "t.epoch == epoch"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "了结过也认续段",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.epoch == epoch || t.split && t.breath.ends == ends",
+    "t.epoch == epoch || t.split"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "做完不算了结",
+  "file": "Voice",
+  "edits": [
+   [
+    "gapEnd = .infinity; stopInGap = false; ends &+= 1; resetLocked()",
+    "gapEnd = .infinity; stopInGap = false; resetLocked()"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "作废的后半段不先停",
+  "file": "Voice",
+  "edits": [
+   [
+    "    if gone { interrupted = true }",
+    "    if false { interrupted = true }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "作废的后半段嗯一声也停",
+  "file": "Voice",
+  "edits": [
+   [
+    "!Words.filler(Words.core(text)), !own(text), Words.route(text, busy: true, paused: true) != .resume else { return }",
+    "!own(text), Words.route(text, busy: true, paused: true) != .resume else { return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "说不出是谁的窗口也往回拖",
+  "file": "Scope",
+  "edits": [
+   [
+    "if mine == false { do { try back",
+    "if mine != true { do { try back"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "说不出是谁的窗口不写明",
+  "file": "Scope",
+  "edits": [
+   [
+    "if mine == nil { did.doubt",
+    "if false { did.doubt"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "退路只抽十来处",
+  "file": "Scope",
+  "edits": [
+   [
+    "return look(12) ?? look(60)",
+    "return look(12)"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "退到半路说成拖回原处",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"partway back\") ? \"起点也被盖住了，退到半路，松在它自己的窗口上，不在原处\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "松在别人那儿不直说",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"let go right there\") ? \"那里是别的 App 的窗口，又没有更好的地方，只能松在那里\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "开口停下的不说清楚",
+  "file": "Agent",
+  "edits": [
+   [
+    "log(e.msg + (x?.effect == \"unknown\" ? (x?.progress[\"note\"] as? String).map { \"（\" + Self.hedge($0) + \"）\" } ?? \"\" : \"\"), false)",
+    "log(e.msg, false)"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没做的那轮也占名额",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !(r.hushed && r.real == 0 || idle) { repeats = raw == last && !rolling ? repeats + 1 : 0; last = raw; lastListed = listed } else if",
+    "repeats = raw == last && !rolling ? repeats + 1 : 0; last = raw; lastListed = listed; if"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "先换提示再记样子",
+  "file": "Agent",
+  "edits": [
+   [
+    "was = h?.look() /* 先记下窗口的样子再换提示：晚一步，中间变了的就漏过去了 */; status(\"你在说话，先不动…\")",
+    "status(\"你在说话，先不动…\"); was = h?.look()"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "做完不等他说完",
+  "file": "Agent",
+  "edits": [
+   [
+    "await heardOut(); while pausing, !stopped { gone += try await hold(); await heardOut() }",
+    "while pausing, !stopped { gone += try await hold(); await heardOut() }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "暂停回来不再等",
+  "file": "Agent",
+  "edits": [
+   [
+    "while pausing, !stopped { gone += try await hold(); await heardOut() }",
+    "while pausing, !stopped { gone += try await hold() }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "核对完不等他说完",
+  "file": "Agent",
+  "edits": [
+   [
+    "verifying: true); await heardOut(); gone",
+    "verifying: true); gone"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没做成不等他说完",
+  "file": "Panel",
+  "edits": [
+   [
+    "await self.agent.heardOut(over: true)",
+    "await Task.yield()"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "等他说完再收尾也算时限",
+  "file": "Agent",
+  "edits": [
+   [
+    "await heardOut() }; gone += hushed; hushed = 0",
+    "await heardOut() }; hushed = 0"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "声音不停就一直等",
+  "file": "Agent",
+  "edits": [
+   [
+    "mono() - t < Self.patience, !Task",
+    "!Task"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "等满了还再等一回",
+  "file": "Agent",
+  "edits": [
+   [
+    "while worn != calm, case .held",
+    "while case .held"
+   ]
+  ],
+  "tests": [
+   "单项",
+   "接线"
+  ]
+ },
+ {
+  "name": "喊停了还等",
+  "file": "Agent",
+  "edits": [
+   [
+    "if off || stopped { break }",
+    "if off { break }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "单次说满就关麦",
+  "file": "Voice",
+  "edits": [
+   [
+    "if once, parts >= Self.most {",
+    "if once {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "单次永远不关麦",
+  "file": "Voice",
+  "edits": [
+   [
+    "if once, parts >= Self.most {",
+    "if false {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "单次换段当说完",
+  "file": "Voice",
+  "edits": [
+   [
+    "parts += 1; finish(&out, more: true)",
+    "parts += 1; finish(&out)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "说太久当说完了",
+  "file": "Voice",
+  "edits": [
+   [
+    "if tooLong { DispatchQueue",
+    "if false { DispatchQueue"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收尾后不留三秒",
+  "file": "Voice",
+  "edits": [
+   [
+    "gapEnd = mono() + 3000",
+    "gapEnd = mono()"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收尾后一直当急停",
+  "file": "Voice",
+  "edits": [
+   [
+    "betweenTasks && mono() < gapEnd",
+    "betweenTasks"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收尾不起表",
+  "file": "Panel",
+  "edits": [
+   [
+    "; defer { voice.route.settled() }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "长句第一段没赶上就丢",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.split && t.breath.ends == ends",
+    "t.part && t.breath.ends == ends"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "小窗自己念的也停",
+  "file": "Voice",
+  "edits": [
+   [
+    "!Words.filler(Words.core(text)), !own(text), Words.route(text, busy: true, paused: true) != .resume else { return }",
+    "!Words.filler(Words.core(text)), Words.route(text, busy: true, paused: true) != .resume else { return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "整句是继续也再停",
+  "file": "Voice",
+  "edits": [
+   [
+    "!Words.filler(Words.core(text)), !own(text), Words.route(text, busy: true, paused: true) != .resume else { return }",
+    "!Words.filler(Words.core(text)), !own(text) else { return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "喊停的那句也再停",
+  "file": "Voice",
+  "edits": [
+   [
+    "    if t.closed, !t.expired { guard t.epoch != epoch, case .say = Words.route(text, busy: false, paused: false) else { return } }\n",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线",
+   "单项"
+  ]
+ },
+ {
+  "name": "静下来不记",
+  "file": "Voice",
+  "edits": [
+   [
+    "if !was, open.isEmpty { lulls &+= 1 }",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项",
+   "接线"
+  ]
+ },
+ {
+  "name": "等满过一回就再也不等",
+  "file": "Agent",
+  "edits": [
+   [
+    "while worn != calm, case .held",
+    "while worn == nil, case .held"
+   ]
+  ],
+  "tests": [
+   "单项",
+   "接线"
+  ]
+ },
+ {
+  "name": "新话到手还干等",
+  "file": "Agent",
+  "edits": [
+   [
+    "(_pause || !words.isEmpty)",
+    "(_pause)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "识别卡死当做完",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !over, !stopped, case .stuck = floor.state() { speechLost(); floor.drop() }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "交不进去不说为什么",
+  "file": "Agent",
+  "edits": [
+   [
+    "heard ? \"刚才那句没能算进来，先停在这里。要改就再说一遍，再点“继续”；不改就直接点“继续”\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "系统没答当成被盖住",
+  "file": "Hand",
+  "edits": [
+   [
+    "if u.top == 0 { return .unknown }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没答不再问一次",
+  "file": "Scope",
+  "edits": [
+   [
+    "return s == .unknown ? home() : s",
+    "return s"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "哪儿都问不出就地松",
+  "file": "Scope",
+  "edits": [
+   [
+    "?? (s == .unknown ? a : nil)",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "问不出却说松在自己窗口",
+  "file": "Scope",
+  "edits": [
+   [
+    "$0.map { $0 ? .own : .alien } ?? .unknown }",
+    "$0 != false ? .own : .alien }"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没答说成被盖住",
+  "file": "Scope",
+  "edits": [
+   [
+    "\\(s == .unknown ? \"could not be checked\" : \"is covered too\")",
+    "is covered too"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "问不出时小窗不直说",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"point could not be checked\") ? \"起点那里问不出是谁的窗口，退到半路，松在它自己的窗口上，不在原处\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "返回后改口照样作废",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !Task.isCancelled, let self, self.agent.running {",
+    "if !Task.isCancelled, let self {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ],
+  "why": "还有一层拦着：改口超时的那句后来也会退回输入框，拆了结果一样（“没做成返回以后，说了很久的改口”走的就是这条路）"
+ },
+ {
+  "name": "最后那句断了还开下一件",
+  "file": "Panel",
+  "edits": [
+   [
+    "|| agent.stopped || stuck",
+    "|| agent.stopped"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "最后那句断了不写明",
+  "file": "Panel",
+  "edits": [
+   [
+    "(stuck ? \"\\n你最后那句没听完，没算进来\" + (tasks.queue.isEmpty ? \"\" : \"，后面排着的先停着\") : \"\")",
+    "\"\""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "单次分段不验票",
+  "file": "Panel",
+  "edits": [
+   [
+    "spoken:voice.keep || ticket.goesOn || ticket.goneOn ? ticket:nil",
+    "spoken:voice.keep ? ticket:nil"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "空的一段也说没听清",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !voice.keep, !ticket.goesOn, !(ticket.goneOn && (busy || parked != nil)) {",
+    "if !voice.keep {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收场以后还说正在调整",
+  "file": "Panel",
+  "edits": [
+   [
+    "agent.running ? \"收到改动，正在调整…\" : \"这件已经收场，等你说完再处理这句\"",
+    "\"收到改动，正在调整…\""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "念着的时候喊停当新任务",
+  "file": "Voice",
+  "edits": [
+   [
+    "betweenTasks && speaking(); return t",
+    "false; return t"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "空当只看出字那一刻",
+  "file": "Voice",
+  "edits": [
+   [
+    "betweenTasks && (t.gap || inGap)",
+    "inGap"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "返回以后那句不留下",
+  "file": "Voice",
+  "edits": [
+   [
+    "else if gone, !t.breath.halted { unread.append((t, text)) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "交晚了的不补",
+  "file": "Panel",
+  "edits": [
+   [
+    " else { route.missed(ticket, words) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收走的又停一次",
+  "file": "Voice",
+  "edits": [
+   [
+    "if !t.taken { spill(t, text) }",
+    "spill(t, text)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "已经停着就不说",
+  "file": "Agent",
+  "edits": [
+   [
+    "else if heard, still { log(",
+    "else if false { log("
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "等一等也算试过",
+  "file": "Agent",
+  "edits": [
+   [
+    "if ![\"wait\", \"mark\", \"look\", \"menus\"].contains(op), !([\"type\"",
+    "if !([\"type\""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "落点没答当别的App",
+  "file": "Hand",
+  "edits": [
+   [
+    "if u.top == 0 { reins.murky(); return .unknown }; func on",
+    "func on"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "落点没答不再问",
+  "file": "Hand",
+  "edits": [
+   [
+    "if u.top == 0 { u = under([z.p], menus: !after)[0] } /* 没答上来就再问一次 */; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "落点没答不写明",
+  "file": "Scope",
+  "edits": [
+   [
+    "if h == .unknown { did.doubt(\"whose window is at",
+    "if false { did.doubt(\"whose window is at"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "半路没答不再问",
+  "file": "Scope",
+  "edits": [
+   [
+    "one ?? ours([I.last]).first.flatMap { $0 } /*",
+    "one /*"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "落点没答小窗说错",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"at the drop point could not be checked\") ? \"拖到了落点松手，只是问不出那里是谁的窗口\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "半路没答小窗说错",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"whose window was under it\") ? \"拖到一半松了手，那里是谁的窗口问不出来\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "按着停时长句拆两件",
+  "file": "Panel",
+  "edits": [
+   [
+    "if ticket.goneOn, let id = origins",
+    "if false, let id = origins"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "停下只退半句",
+  "file": "Panel",
+  "edits": [
+   [
+    "s.same(root) { tail.append(t) }",
+    "s.same(root) { }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "退回时重复一遍",
+  "file": "Panel",
+  "edits": [
+   [
+    "{ rest.remove(at: i) }",
+    "{ _ = i }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "断掉的那句又停一次",
+  "file": "Panel",
+  "edits": [
+   [
+    "if stuck { agent.floor.drop() }",
+    "_ = 0"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "后半段跟着前半段算空当",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.gap = taskOpen || inGap",
+    "t.gap = a?.gap ?? false || taskOpen || inGap"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "超时的整句不退",
+  "file": "Voice",
+  "edits": [
+   [
+    "!t.breath.halted { unread.append",
+    "!t.breath.dead { unread.append"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "喊停的也退回",
+  "file": "Voice",
+  "edits": [
+   [
+    "t.breath.dead = true; t.breath.halted = true;",
+    "t.breath.dead = true;"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "超时的收尾时滤掉",
+  "file": "Voice",
+  "edits": [
+   [
+    "unread.map { $0.1 }); for u",
+    "unread.filter { !$0.0.expired }.map { $0.1 }); for u"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没动手的也算试过",
+  "file": "Agent",
+  "edits": [
+   [
+    "&& hand?.did.acted == nil)",
+    "&& false)"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没问出说成窗口变了",
+  "file": "Agent",
+  "edits": [
+   [
+    "note.contains(\"no answer about which window\") ? \"没问出按在了谁的窗口上，可能点到了别的窗口\" : ",
+    ""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没停也叫点继续",
+  "file": "Agent",
+  "edits": [
+   [
+    "(held ? \"，再点“继续”；不改就直接点“继续”\" : \"\")",
+    "\"，再点“继续”\""
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "半路松手说成起点",
+  "file": "Scope",
+  "edits": [
+   [
+    "\\(q == a || goal == nil ? \"the starting point now\" : \"the point it was dragged back to\")",
+    "the starting point now"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "只认停放着的那件",
+  "file": "Panel",
+  "edits": [
+   [
+    "if ticket.goneOn, let id = origins.first(where: { ticket.same($0.value) })?.key {",
+    "if ticket.goneOn, let id = origins.first(where: { ticket.same($0.value) && $0.key == parked?.id })?.key {"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "开工以后还记着旧账",
+  "file": "Panel",
+  "edits": [
+   [
+    "let from = origins.removeValue(forKey: j.id)",
+    "let from = origins[j.id]"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "叉掉的剩半句当新任务",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !tasks.extend(id, s) { shelve(s,",
+    "if !tasks.extend(id, s) { take(s, spoken: ticket); return; shelve(s,"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "叉掉的剩半句丢了",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !tasks.extend(id, s) { shelve(s,",
+    "if !tasks.extend(id, s) { _ = (s,"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "叉掉后放开队列",
+  "file": "Panel",
+  "edits": [
+   [
+    "else { tasks.hold(true); return }",
+    "else { tasks.hold(p.held); return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "两句只退后一句",
+  "file": "Panel",
+  "edits": [
+   [
+    "&& input == drafted ?",
+    "&& false ?"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "点停以后说完的丢了",
+  "file": "Voice",
+  "edits": [
+   [
+    "case .say = Words.route(text, busy: false, paused: false) { left(text) }; return }",
+    "case .say = Words.route(text, busy: false, paused: false) { }; return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "算了不要了也留下",
+  "file": "Voice",
+  "edits": [
+   [
+    "!t.breath.halted, !Words.waved(text), case .say = Words.route(text, busy: false, paused: false) { left(text) }; return }",
+    "!t.breath.halted, case .say = Words.route(text, busy: false, paused: false) { left(text) }; return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "喊过停的剩半句也留下",
+  "file": "Voice",
+  "edits": [
+   [
+    "if !t.breath.halted, !Words.waved",
+    "if !Words.waved"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "限制条件跟着喊停丢了",
+  "file": "Voice",
+  "edits": [
+   [
+    "if t.cry, Words.rest(text) != .none { handed = follow(t, text); if !handed, taskOpen, t.epoch != epoch, cut(true) { interrupted = true }; return }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "一口气说完的限制条件丢了",
+  "file": "Voice",
+  "edits": [
+   [
+    "default: left(text); return false } }",
+    "default: return false } }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "真喊停的也留下",
+  "file": "Voice",
+  "edits": [
+   [
+    "return c.count >= 2 && !homophone(c) && !waved(c) }",
+    "return true }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "连着喊的只去掉一声",
+  "file": "Voice",
+  "edits": [
+   [
+    "while c.hasPrefix(\"别动\") || c.hasPrefix(\"別動\") { c.removeFirst(2)",
+    "do { c.removeFirst(2)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "名字带停字的不留",
+  "file": "Voice",
+  "edits": [
+   [
+    "return c.count >= 2 && !homophone(c)",
+    "return c.count >= 2 && !isStop(c, settled: true) && !homophone(c)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收会话不清停放",
+  "file": "Panel",
+  "edits": [
+   [
+    "says = [:]; parked = nil; tasks.hold(true)",
+    "says = [:]; tasks.hold(true)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "放开以后念继续当任务",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, Latch.on || locked, Words.route",
+    "if !busy, Latch.on, Words.route"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "说过没算进来的又冒出来",
+  "file": "Voice",
+  "edits": [
+   [
+    "let gone = cut(true); unread.removeAll { $0.0 === t }",
+    "let gone = cut(true)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "打开途中暂停就收场",
+  "file": "Agent",
+  "edits": [
+   [
+    "self.changedPlan && !(issued.done && self.onlyPaused)",
+    "self.changedPlan"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "打开途中改口还等",
+  "file": "Agent",
+  "edits": [
+   [
+    "_pause && !pendingVoice && words.isEmpty",
+    "true"
+   ]
+  ],
+  "tests": [
+   "单项"
+  ]
+ },
+ {
+  "name": "没说要再点继续",
+  "file": "Agent",
+  "edits": [
+   [
+    "要改就再说一遍，再点“继续”；不改就直接点“继续”\"",
+    "要改就再说一遍，不改就点“继续”\""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "放进去不说一声",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, let r = result { result = (r.0 + \"\\n\" + why, r.1) } else { tell(why) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "放进去把结果盖了",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, let r = result { result = (r.0 + \"\\n\" + why, r.1) } else { tell(why) }",
+    "tell(why)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "后停放的顶掉先停放的",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !tasks.queue.contains(where: { $0.id == parked?.id }) { parked = (j.id, tasks.held) }",
+    "parked = (j.id, tasks.held)"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "按着停时说继续当任务",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, Latch.on || locked, Words.route",
+    "if false, Words.route"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "说完了等于作废",
+  "file": "Panel",
+  "edits": [
+   [
+    "case .listening: if voice.keep { speak.hush() }; voice.finish()",
+    "case .listening: if voice.keep { hush() } else { voice.finish() }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "照着选项答的丢了",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, input.isEmpty, let q = last",
+    "if false, let q = last"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "整句回声也放",
+  "file": "Panel",
+  "edits": [
+   [
+    "Words.core(t).count * 2 <= Words.core(q).count",
+    "true"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "关看屏那句丢了",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, Words.core(t).count > 6, !t.contains(\"看\") { shelve",
+    "if false { shelve"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "停一下也留在输入框",
+  "file": "Panel",
+  "edits": [
+   [
+    "Words.core(t).count > 6, !t.contains(\"看\")",
+    "true"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "点停时不补原话",
+  "file": "Panel",
+  "edits": [
+   [
+    "input = !o.ok && !blank",
+    "input = !o.ok && !o.cut && !blank"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "留话时新任务不停",
+  "file": "Voice",
+  "edits": [
+   [
+    "if t.cry, Words.rest(text) != .none { handed = follow(t, text); if !handed, taskOpen, t.epoch != epoch, cut(true) { interrupted = true }; return }",
+    "if t.cry, Words.rest(text) != .none { handed = follow(t, text); return }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没收尾就说完的丢了",
+  "file": "Voice",
+  "edits": [
+   [
+    "if gone || ended(), !t.breath.halted",
+    "if false, !t.breath.halted"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没收尾只认已经返回的",
+  "file": "Voice",
+  "edits": [
+   [
+    "if gone || ended(), !t.breath.halted",
+    "if gone, !t.breath.halted"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "没收尾只认已经停了的",
+  "file": "Voice",
+  "edits": [
+   [
+    "if gone || ended(), !t.breath.halted",
+    "if !gone, !t.breath.halted"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "边喊停边点停的也留下",
+  "file": "Voice",
+  "edits": [
+   [
+    "!t.breath.halted, !Words.waved(text), case .say = Words.route(text, busy: false, paused: false) { left(text) } }",
+    "!t.breath.halted, case .say = Words.route(text, busy: false, paused: false) { left(text) } }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "停字开头的一律不留",
+  "file": "Voice",
+  "edits": [
+   [
+    "static func waved(_ s: String) -> Bool { ",
+    "static func waved(_ s: String) -> Bool { core(s).hasPrefix(\"停\") || "
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "喊停不算作罢",
+  "file": "Voice",
+  "edits": [
+   [
+    "(你|快|先|赶紧|赶快|马上|立刻)*([停听",
+    "(你|快|先|赶紧|赶快|马上|立刻)*([听"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "旧的停放一直挡着继续",
+  "file": "Panel",
+  "edits": [
+   [
+    "if !busy, Latch.on || locked, Words.route(t, busy: true, paused: true) == .resume",
+    "if !busy, Latch.on || last != nil, Words.route(t, busy: true, paused: true) == .resume"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "锁在别处解开停放记录还在",
+  "file": "Panel",
+  "edits": [
+   [
+    "    locked = false; parked = nil //",
+    "    //"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "收尾时不看锁",
+  "file": "Panel",
+  "edits": [
+   [
+    "    locked = Latch.on\n    let speech",
+    "    let speech"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "叫他点继续却没按钮",
+  "file": "Panel",
+  "edits": [
+   [
+    "{ check() /* 锁可能在那边已经放开了，按钮还是旧的 */; tell(locked ?",
+    "{ tell(Latch.on ?"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "点说完了连看屏一起关",
+  "file": "Panel",
+  "edits": [
+   [
+    "case .listening: if voice.keep { speak.hush() }",
+    "case .listening: if voice.keep { stopSight(); speak.hush() }"
+   ]
+  ],
+  "tests": [
+   "接线"
+  ]
+ },
+ {
+  "name": "状态机·默认就放行",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard let allow, allow(what) else",
+    "guard allow?(what) ?? true else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·同时收两个",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard offer == nil, run == nil else { return no(.busy) }",
+    "guard run == nil else { return no(.busy) }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·做着还收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard offer == nil, run == nil else { return no(.busy) }",
+    "guard offer == nil else { return no(.busy) }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·重复编号再做",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "!answered.contains(id), offer?.id != id",
+    "offer?.id != id"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧连接的提议也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard k == link, k != 0, !answered",
+    "guard k != 0, !answered"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧连接的回执也认",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard k == link, let s = sending",
+    "guard let s = sending"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·换窗口后回执照算",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard s.f.binding == binding else { return [] } //",
+    "//"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·换窗口不作废",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let r = disturb(.window)",
+    "let r = [Reply]()"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧绑定的帧也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard b == binding, w == window",
+    "guard w == window"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·别的窗口的帧也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard b == binding, w == window",
+    "guard b == binding"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·未来的帧也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "taken <= now + 2, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·太旧的帧也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "now - taken <= limits.frame, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·倒着来也收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "taken > lastTaken, ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·排队不顶掉",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "slot = Frame(id: lastFrame",
+    "if slot == nil { slot = Frame(id: lastFrame"
+   ],
+   [
+    "taken: taken, image: image)\n",
+    "taken: taken, image: image) }\n"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·两帧同时发",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard link != 0, sending == nil,",
+    "guard link != 0,"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·停着还发",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard link != 0, sending == nil, !quiet,",
+    "guard link != 0, sending == nil,"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：停下时那一帧已经清掉，也不再收新的"
+ },
+ {
+  "name": "状态机·停着还收",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "taken > lastTaken, !quiet else",
+    "taken > lastTaken else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·发前不看过期",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard now - f.taken <= limits.frame else { aged",
+    "guard true else { aged"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·还剩两轮也算新一轮",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "due == 1, !owed, calls",
+    "!owed, calls"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·没送话也算新一轮",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "due == 1, !owed, calls",
+    "due == 1, calls"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·结果没送也算新一轮",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "!owed, calls.isEmpty, !stale",
+    "!owed, !stale"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：结果没回以前，依据还是原来那一帧，认不认都一样"
+ },
+ {
+  "name": "状态机·旧半句也算新一轮",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "calls.isEmpty, !stale, !spoke",
+    "calls.isEmpty, !spoke"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·同一轮反复换依据",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "!stale, !spoke else",
+    "!stale else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：同一轮里依据本来就不变"
+ },
+ {
+  "name": "状态机·依据算开口时最新送到的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "spoke = true; basis = given;",
+    "spoke = true; basis = delivered;"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·送话不记看过哪帧",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "given = delivered; note(id",
+    "note(id"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·提完不欠结果",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "calls.insert(id) //",
+    "//"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·一次提好几个照认",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if !calls.isEmpty { stale = true }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·不管提完接着说",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if limits.waits { spoke = false }",
+    "spoke = false"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：结果没回以前还有一层拦着"
+ },
+ {
+  "name": "状态机·没量过也信它等结果",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard limits.waits, calls.remove(id) != nil",
+    "guard calls.remove(id) != nil"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：这一轮已经开过口，不会再认"
+ },
+ {
+  "name": "状态机·默认就信它等结果",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "var waits = false /*",
+    "var waits = true /*"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·晚到的结果也算又看一眼",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "calls.isEmpty, due == 1 else { return }",
+    "calls.isEmpty else { return }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·不是它提的结果也算",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard limits.waits, calls.remove(id) != nil, calls.isEmpty",
+    "guard limits.waits, calls.remove(id) != nil || calls.isEmpty, calls.isEmpty"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·还差结果就算又看一眼",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "calls.remove(id) != nil, calls.isEmpty, due",
+    "calls.remove(id) != nil, due"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：一次提好几个的那一轮已经整轮不认"
+ },
+ {
+  "name": "状态机·说完不减",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "due = max(0, due - 1); ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·打断当说完",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "next(); if due <= 1 { owed = true } else { given = g }",
+    "next(); due = max(0, due - 1); if due < 1 { owed = true } else { given = g }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·自己断了不欠情况",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if due <= 1 { owed = true } else { given = g }",
+    "if due > 1 { given = g }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ],
+  "why": "还有一层拦着，拆了看不出来：依据已经清空，照样要再送一次话"
+ },
+ {
+  "name": "状态机·被我们打断丢了依据",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if due <= 1 { owed = true } else { given = g }",
+    "if due <= 1 { owed = true }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·新情况不欠",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "private func anew() { next(); owed = true }",
+    "private func anew() { next() }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·做到一半没处送不算欠",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if due != 1 || !calls.contains(r.offer.id) { owed = true }",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·只在有新话排着时算欠",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if due != 1 || !calls.contains(r.offer.id) { owed = true }",
+    "if due != 1 { owed = true }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·只在编号不在时算欠",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if due != 1 || !calls.contains(r.offer.id) { owed = true }",
+    "if !calls.contains(r.offer.id) { owed = true }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·动完依据还留着",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "need = max(need, now); next(); moves",
+    "need = max(need, now); moves"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·提议不看拦没拦",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if !blocks.isEmpty || !voices.isEmpty { return .blocked }; if window",
+    "if window"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·提议不看太旧",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "b.taken <= need || now - b.taken > limits.basis",
+    "b.taken <= need"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·动完不用看新画面",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "b.taken <= need || now - b.taken",
+    "now - b.taken"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·认号不看有人说话",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if !voices.isEmpty { return .wait }",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·认号不对号",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard let stamp, stamp == moves else",
+    "guard stamp != nil else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·认号不看过期",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if now - o.at > limits.offer { return .no(settle(.expired)) }",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·领号不看拦",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "voices.isEmpty && blocks.isEmpty ? moves : nil",
+    "moves"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·每下之前不看停",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard run?.token == token, run!.halt == nil, voices",
+    "guard run?.token == token, voices"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·每下之前不看说话和拦",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "run!.halt == nil, voices.isEmpty, blocks.isEmpty else",
+    "true else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·动太久不停",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if now - run!.marks.committed > limits.run { run!.halt = .expired; return false }",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·打断不记到手上",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if run != nil, run!.halt == nil { run!.halt = no }; guard newTurn",
+    "guard newTurn"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·开口就作废",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "_ = disturb(.blocked, newTurn: false); note(\"开口\", v)",
+    "_ = disturb(.blocked); note(\"开口\", v)"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·开口不算动静",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "voices.insert(v); _ = disturb(.blocked, newTurn: false); note",
+    "voices.insert(v); note"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·一句放开全部",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard voices.remove(v) != nil else { return [] }; note(words",
+    "guard voices.remove(v) != nil else { return [] }; voices = []; note(words"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·说完放开暂停",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard voices.remove(v) != nil else { return [] }; note(words",
+    "guard voices.remove(v) != nil else { return [] }; blocks = []; note(words"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·新话不作废",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "return words ? disturb(.turn) : []",
+    "return []"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·放一个等于全放",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard blocks.remove(b) != nil else { return }; need",
+    "guard blocks.remove(b) != nil else { return }; blocks = []; need"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·恢复不用看新画面",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard blocks.remove(b) != nil else { return }; need = max(need, now)",
+    "guard blocks.remove(b) != nil else { return }"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·放开顺带放开说话",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard blocks.remove(b) != nil else { return }; need",
+    "guard blocks.remove(b) != nil else { return }; voices = []; need"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·重连接着用旧画面",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "link = 0; sending = nil; slot = nil; delivered = nil",
+    "link = 0; sending = nil; slot = nil"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·重连不断手上的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let r = disturb(.link); link = 0",
+    "let r = settle(.link); link = 0"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·发不完也不管",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if let s = sending, now - s.at > limits.send { return cut() }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·没人提也不作废",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if let o = offer, now - o.at > limits.offer { return settle(.expired) }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·没发完说发完了",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let done: Done = whole && r.pieces > 0 ? .sent",
+    "let done: Done = r.pieces > 0 ? .sent"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·一下没发也说发了",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let done: Done = whole && r.pieces > 0 ? .sent",
+    "let done: Done = whole ? .sent"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧帧也算生效",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let last = r.marks.last, f.taken > last else",
+    "r.marks.last != nil else"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧窗口的帧也算生效",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "f.binding == r.binding, f.binding == binding, let last",
+    "f.binding == r.binding, let last"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·没送到就说送到了",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "report_!.marks.changedSent = f.sent",
+    "report_!.marks.changedSent = now"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·后送到的不补记",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if report_?.marks.changedFrame == id { report_?.marks.changedSent = now }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·别的动作的效果也记",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard let r = report_, r.id == action, r.done",
+    "guard let r = report_, r.done"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·撤回不停手上的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if run?.offer.id == id, run!.halt == nil { run!.halt = .cancelled; moves &+= 1 }",
+    "if run?.offer.id == id {}"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·撤回不管排着的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "if offer?.id == id { return settle(.cancelled) }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·旧连接能打断",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "guard k == link else { return [] }; let r = disturb(.turn, newTurn: false)",
+    "guard true else { return [] }; let r = disturb(.turn, newTurn: false)"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·模型打断不管排着的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let r = disturb(.turn, newTurn: false) + settle(.turn); let g",
+    "let r = disturb(.turn, newTurn: false); let g"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ },
+ {
+  "name": "状态机·模型打断不停手上的",
+  "file": "LiveTurn",
+  "edits": [
+   [
+    "let r = disturb(.turn, newTurn: false) + settle(.turn); let g",
+    "let r = settle(.turn); let g"
+   ]
+  ],
+  "tests": [
+   "状态机"
+  ]
+ }
+]

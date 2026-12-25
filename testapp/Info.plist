@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.karin.deskpilot.playground</string>
+<key>CFBundleName</key><string>DeskPilot 测试</string>
+<key>CFBundleDisplayName</key><string>DeskPilot 测试</string>
+<key>CFBundleExecutable</key><string>DeskPilotV8Lab</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.8.1</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>LSMultipleInstancesProhibited</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>只用来听你说“停，往回一点，点第二个”。声音在这台电脑上识别，不保存、不外传。</string>
+</dict></plist>

@@ -1,0 +1,633 @@
+[
+{
+"name": "看画面·带步骤的答复也算可以",
+"file": "Recheck",
+"edits": [
+[
+", j[\"steps\"] == nil else",
+" else"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·写成数字的也算可以",
+"file": "Recheck",
+"edits": [
+[
+", CFGetTypeID(g) == CFBooleanGetTypeID()",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·答不清当成可以",
+"file": "Recheck",
+"edits": [
+[
+"refuse(there ? Self.mute : Self.lost) }",
+"good.append(now) }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·判了别做也不停正做着的",
+"file": "Recheck",
+"edits": [
+[
+"; if inStep { cut() } } else",
+"} else"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·没有新消息当成没变",
+"file": "Recheck",
+"edits": [
+[
+"if t - max(begun!, need) > limits.beat { refuse(Self.still); return .no(Self.still) }; return .wait }",
+"}"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·等再久也等录屏消息",
+"file": "Recheck",
+"edits": [
+[
+"if t - max(begun!, need) > limits.beat {",
+"if false {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·问个没完",
+"file": "Recheck",
+"edits": [
+[
+"if asked >= limits.asks || sum >= limits.total {",
+"if false {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·答话等到天荒地老",
+"file": "Recheck",
+"edits": [
+[
+"if t - f.at > limits.answer {",
+"if false {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·换了窗口照样发画面",
+"file": "Recheck",
+"edits": [
+[
+"guard let self, !self.closed else { return false }; return self.eyes.alive() }",
+"return true }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·两处窗口核对都不要",
+"file": "Recheck",
+"edits": [
+[
+"l.withLock({ if t - looked < 100 { return false }; looked = t; return true }), !eyes.alive()",
+"false"
+],
+[
+"guard eyes.alive() else { l.withLock { refuse(Self.lost) }; return .no(Self.lost) }\n",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·变了也不问",
+"file": "Recheck",
+"edits": [
+[
+"flying == nil, !fine(now) else",
+"flying == nil, false else"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·同时问好几句",
+"file": "Recheck",
+"edits": [
+[
+"guard !over, no == nil, flying == nil,",
+"guard !over, no == nil,"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·不管问着没问着都放行",
+"file": "Recheck",
+"edits": [
+[
+"if let f = flying {",
+"if false, let f = flying {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·基准用动手时的画面",
+"file": "Agent",
+"edits": [
+[
+"watch: eyes.map { watching($0, basis, b, trace) }",
+"watch: eyes.map { watching($0, $0.frame(), b, trace) }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·不记基准画面",
+"file": "Agent",
+"edits": [
+[
+"var basis = eyes?.frame()",
+"var basis: CGImage? = nil"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·判了别做照做下一步",
+"file": "Agent",
+"edits": [
+[
+"if let no { hand?.handBack(); log(\"画面变了，后面的先不做\", false)",
+"if false, let no { hand?.handBack(); log(\"画面变了，后面的先不做\", false)"
+],
+[
+"; if try await self.glanced(watch) != nil { throw Self.repainted } }",
+" }"
+],
+[
+"if h?.did.effect == \"none\" { try self.approved() }",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·他说完以后不再看画面",
+"file": "Agent",
+"edits": [
+[
+"; if try await self.glanced(watch) != nil { throw Self.repainted } }",
+" }"
+],
+[
+"if h?.did.effect == \"none\" { try self.approved() }",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·不告诉复核正做着哪步",
+"file": "Agent",
+"edits": [
+[
+"watch?.began(r.n); ",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·停在半路以后不重看",
+"file": "Agent",
+"edits": [
+[
+"if c.why == \"picture_changed\" { r.cutIn = true; r.redraw = true; r.half = (hand?.did.effect ?? \"none\") != \"none\" }; ",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·停住后面以后不重看",
+"file": "Agent",
+"edits": [
+[
+"r.failed = true; r.cutIn = true; r.redraw = true; why = \"the window changed\"; break loop } }",
+"r.failed = true; why = \"the window changed\"; break loop } }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·收场不关复核",
+"file": "Agent",
+"edits": [
+[
+"defer { watch?.close(); lock",
+"defer { lock"
+]
+],
+"tests": [
+"画面"
+],
+"why": "还有一层拦着：一轮结束，复核件就没人拿着了，后台那圈和排着的那问自己就停；做着一步的标记也已经清了，迟到的答话停不了谁"
+},
+{
+"name": "看画面·迟到的旧画面照收",
+"file": "Live",
+"edits": [
+[
+"if stream !== s || at < shown { return false }",
+"if stream !== s { return false }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·旧时刻盖掉新时刻",
+"file": "Live",
+"edits": [
+[
+"shown = max(shown, at)",
+"shown = at"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·没变的消息不算数",
+"file": "Live",
+"edits": [
+[
+"if stream === s, last != nil { shown",
+"if false { shown"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·复核只看会话不看窗口",
+"file": "SceneFeed",
+"edits": [
+[
+"let alive = { [weak self] in self?.owns(s) == true && s.live.running && same(h) &&",
+"let alive = { [weak self] in self?.owns(s) == true && s.live.running &&"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·一轮总数没有顶",
+"file": "Recheck",
+"edits": [
+[
+"if asked >= limits.asks || sum >= limits.total { if !inStep",
+"if asked >= limits.asks { if !inStep"
+],
+[
+"if asked >= limits.asks || sum >= limits.total, let sight",
+"if asked >= limits.asks, let sight"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·动作中次数用完就掐断",
+"file": "Recheck",
+"edits": [
+[
+"if !inStep { refuse(Self.busy) }; return nil",
+"refuse(Self.busy); if inStep { cut() }; return nil"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·做完一步不清次数",
+"file": "Recheck",
+"edits": [
+[
+"begun = nil; asked = 0 }",
+"begun = nil }"
+],
+[
+"ended = mono(); asked = 0;",
+"ended = mono();"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·答不清也掐断手上这步",
+"file": "Recheck",
+"edits": [
+[
+"refuse(there ? Self.mute : Self.lost) }",
+"refuse(there ? Self.mute : Self.lost); if inStep { cut() } }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·没发出去说成答不清",
+"file": "Recheck",
+"edits": [
+[
+"there = ok != nil || eyes.alive()",
+"there = true"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·等停手以后不再看画面",
+"file": "Agent",
+"edits": [
+[
+"if h?.did.effect == \"none\" { try self.approved() }",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·临发出前没问清楚就算没做成",
+"file": "Agent",
+"edits": [
+[
+"catch let e as Fail where e.code == \"owner_speaking\" || e.code == Self.unseen.code {",
+"catch let e as Fail where e.code == \"owner_speaking\" {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·拦下以后下一轮不带图",
+"file": "Agent",
+"edits": [
+[
+"redraw = r.redraw; if redraw { shot = nil; look = true };",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·被拦下的也算试过",
+"file": "Agent",
+"edits": [
+[
+"if !(r.hushed && r.real == 0 || idle) {",
+"if !(r.hushed && r.real == 0) {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·一直拦着没有头",
+"file": "Agent",
+"edits": [
+[
+"barred >= 3",
+"barred >= 999"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·问话里不算正做的那步",
+"file": "Recheck",
+"edits": [
+[
+"it may not have started yet, or may be half done, so count it as still to come.",
+"it is being done."
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·没写时刻的没变按现在算",
+"file": "Live",
+"edits": [
+[
+"if let t { idle(Self.when(t), from: s) }",
+"idle(Self.when(t), from: s)"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·系统时刻换算错",
+"file": "Live",
+"edits": [
+[
+"/ Double(b.denom) / 1e6",
+"/ Double(b.denom) / 1e3"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·回执以后不等一会儿",
+"file": "Recheck",
+"edits": [
+[
+"var settle = 100.0",
+"var settle = 0.0"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·这一步里只认最后一张",
+"file": "Recheck",
+"edits": [
+[
+"good = inStep ? good + [now] : [now] }",
+"good = [now] }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·做完以后旧样子还算数",
+"file": "Recheck",
+"edits": [
+[
+"; good = Array(good.suffix(1)) }",
+" }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·打开网页前两层都不看",
+"file": "Agent",
+"edits": [
+[
+"if let no { hand?.handBack(); log(\"画面变了，后面的先不做\", false)",
+"if false, let no { hand?.handBack(); log(\"画面变了，后面的先不做\", false)"
+],
+[
+"; if try await self.glanced(watch) != nil { throw Self.repainted } }",
+" }"
+],
+[
+"if let g = lock.withLock({ glance }), !g.settled { throw Self.unseen }",
+""
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·两步之间的旧样子也认",
+"file": "Recheck",
+"edits": [
+[
+"good = inStep ? good + [now] : [now] }",
+"good = good + [now] }"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·问够了还在变就干等",
+"file": "Recheck",
+"edits": [
+[
+"if asked >= limits.asks || sum >= limits.total, let sight, !fine(sight) {",
+"if false, let sight, !fine(sight) {"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·打到一半的也算没动手",
+"file": "Agent",
+"edits": [
+[
+" && !r.half; barred",
+"; barred"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·他说了新话不重新数",
+"file": "Agent",
+"edits": [
+[
+"last = \"\"; repeats = 0; bad = 0; barred = 0;",
+"last = \"\"; repeats = 0; bad = 0;"
+]
+],
+"tests": [
+"画面"
+]
+}
+]
