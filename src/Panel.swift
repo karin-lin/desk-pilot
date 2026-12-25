@@ -53,23 +53,23 @@ struct NativeMicGuard {
       if let reason, !self.continuousSight, self.result == nil { self.tell(reason) }
     } }
     voice.quickEndpoint = true
-    agent.status = { s in onMain { self.status = s } }
+    agent.status = { s in onMain { self.status = s } }; agent.answered = { o in onMain { self.early(o) } }
     agent.log = { t, ok in onMain { self.add(t, ok); if ok, let n = self.now { self.steps += 1; self.tasks.set(n, note: "做了 \(self.steps) 步") } } } // 存档里只写步数，不写按钮名和输入的字
     agent.confirm = { q, o, pic in await withCheckedContinuation { c in onMain {
       if self.agent.stopped || self.agent.changedPlan { c.resume(returning: o.count - 1); return }
       self.sightPrompt = nil; Overlay.shared.clear(); let once = Once(); self.ask = Ask(text: q, options: o, image: pic) { i in guard once.first() else { return }; self.ask = nil; self.speak.hush(); c.resume(returning: i) }; self.popUp(); self.say(.ask, q) } } }
     agent.show = { r, t, s in onMain { Overlay.shared.show(r, text: t, hold: s) } }
     agent.reins.who = "你"; agent.pointerBusy = { b in DispatchQueue.main.sync { self.panel?.ignoresMouseEvents = b } }
-    agent.holding = { b in onMain { guard self.busy, let n = self.now else { return }; self.hold = b ? .yes : .no; self.tasks.set(n, b ? .paused : .running) } }
+    agent.holding = { b in onMain { guard self.busy, let n = self.now else { return }; self.hold = b ? .yes : self.agent.onHold ? .soon : .no /* 刚接着做又被停下：这条晚到的通知不能把按钮盖回“暂停”，不然点继续没人理 */; self.tasks.set(n, b ? .paused : .running) } }
     agent.traced = { f in onMain { if let n = self.now { self.tasks.set(n, run: f) } } }
     tasks.changed = { onMain { self.objectWillChange.send() } }
     voice.changed = { onMain { self.objectWillChange.send() } }
     let route = voice.route
-    route.connect(agent, speaking: { [speak] in speak.playing }, mine: speak.mine); agent.lost = { onMain { self.pause() } }
+    route.connect(agent, speaking: { [speak] in speak.playing }, mine: speak.mine); agent.lost = { onMain { self.pause(lost: true) } }
     route.left = { s in onMain { guard !self.nativeActive else { return }; self.shelve(s, "你说的「\(s)」没算进来，放在输入框里，没有执行。") } }
     route.echoed = { s in onMain { guard !self.nativeActive else { return }; self.maybeMine(s, sure: true) } }
     route.send = { [agent, speak] ticket, event in
-      if case .stop = event { agent.stop(heard: ticket.clock.snapshot.onset); speak.hush() }
+      if case .stop = event { agent.stop(heard: ticket.clock.snapshot.onset, said: true); speak.hush() }
       onMain {
         defer { switch event { case .preview, .stop: break; default: route.release(ticket) } } // 话已经交给任务了，才放开。喊停的那句等他真说完
         guard !self.nativeActive else { return }
@@ -374,6 +374,9 @@ struct NativeMicGuard {
   private func dropChase() { guard let c = chase else { return }; chase = nil; shelve(c.whole, "「\(c.text)」也停下了，没有执行，放在输入框里。") }
   // 只有人点了“继续”才解锁，说话不算
   func unlock() { Latch.clear(); locked = Latch.on; guard !locked, let p = parked else { return }; parked = nil; guard let j = tasks.queue.first(where: { $0.id == p.id }) else { tasks.hold(true); return } /* 停放的那件已经叉掉了：后面的照旧等他点“开始” */; tasks.hold(p.held); begin(j) }
+  // 查到答案了，还在等他停手好送他回原来的窗口：先把答案给他看、念给他听
+  private var earlyID = "" // 哪一件的答案已经先给了
+  private func early(_ o: Outcome) { guard busy, let n = now, hold == .no, !ending, !agent.stopped else { return }; earlyID = n; result = (o.say, o.ok); if panel?.isVisible == false { popUp() }; say(.done(o.ok), o.say) }
   private func finish(_ id: String, _ t: String, _ o: Outcome) {
     // Agent 已返回但主线程还没收尾时，人仍能按暂停，或说出最后一句改动。
     locked = Latch.on
@@ -395,25 +398,26 @@ struct NativeMicGuard {
     tasks.set(id, o.ok ? .done : o.cut ? .cut : .failed, note: String(format: "%.1f 秒 · %d 轮", o.seconds, o.rounds), run: o.run)
     if ending || swap { agent.reset(); swap = false }
     if ending { ending = false; chase = nil; tasks.hold(true); lines = []; return }
-    if !blocked && finalHold == .no { say(.done(o.ok), o.say) }; says[id] = o.say; result = (o.say + (stuck ? "\n你最后那句没听完，没算进来" + (tasks.queue.isEmpty ? "" : "，后面排着的先停着") : ""), o.ok); detail = String(format: "%.1f 秒 · %d 轮", o.seconds, o.rounds)
+    if !blocked && finalHold == .no, earlyID != id { say(.done(o.ok), o.say) }; says[id] = o.say; result = (o.say + (stuck ? "\n你最后那句没听完，没算进来" + (tasks.queue.isEmpty ? "" : "，后面排着的先停着") : ""), o.ok); detail = String(format: "%.1f 秒 · %d 轮", o.seconds, o.rounds)
     if let end = spokenEnd { detail = String(format: "说完后 %.2f 秒 · %d 轮", max(0,mono()-end)/1000, o.rounds) }
     spokenEnd = nil
     if again { // 前一件的原话不放回输入框：他已经说了新的。没来得及算进去的插话还是退给他
       input = ([input] + late).filter { !$0.isEmpty }.joined(separator: "，"); carryOn(); return }
     dropChase()
-    if let draft = Self.stoppedDraft(input, original: t, tail: tail, late: late, hold: finalHold, blocked: blocked, success: o.ok) {
+    if let draft = Self.stoppedDraft(input, original: t, tail: tail, late: late, hold: finalHold, blocked: blocked, success: o.ok, told: o.told) {
       let blank = input.isEmpty; input = !o.ok && !blank && draft == input && input == drafted ? ([t] + tail + [input]).joined(separator: "，") : draft
       if late.isEmpty, blank { returned = input } // 框里本来就有他打的字，那不是替他放回来的
       tasks.hold(true)
       if panel?.isVisible == false { popUp() }
       return
     }
+    if o.told, blocked || finalHold != .no { tasks.hold(true); if earlyID != id || stuck, panel?.isVisible == false { popUp() }; return }
     if o.ok, !late.isEmpty { begin(tasks.add(late.joined(separator: "，")), automatic: true); return } // 刚好做完才插进来的话不能丢，当下一件事做
     // 做成了才自动接下一件。没做成或被叫停就先等着：后面的事多半指望前一件
     if o.ok, let n = tasks.next { aloud = false; begin(n, automatic: true); return }
-    tasks.hold(true); if panel?.isVisible == false { popUp() } }
+    tasks.hold(true); if earlyID != id || stuck /* 答案先看过、他自己关掉的，不再弹一回 */, panel?.isVisible == false { popUp() } }
 
-  nonisolated static func stoppedDraft(_ typed: String, original: String, tail: [String] = [], late: [String], hold: Hold, blocked: Bool, success: Bool = true) -> String? {
+  nonisolated static func stoppedDraft(_ typed: String, original: String, tail: [String] = [], late: [String], hold: Hold, blocked: Bool, success: Bool = true, told: Bool = false) -> String? {
     let whole = ([original] + tail).joined(separator: "，") // 一口气说的几段算一整句
     if !success && !late.isEmpty {
       var rest = late; for x in tail { if let i = rest.firstIndex(of: x) { rest.remove(at: i) } }
@@ -421,14 +425,14 @@ struct NativeMicGuard {
     }
     guard blocked || hold != .no else { return nil }
     let draft = ([typed] + late).filter { !$0.isEmpty }.joined(separator: "，")
-    return draft.isEmpty ? whole : draft
+    return draft.isEmpty ? (told ? nil : whole) : draft // told：答案早就给他了，停的只是送他回去，不把做完的原话又放回来
   }
 
   // 停这一件：会话和授权还在，连续对话也接着听
   // said：是说话喊停的。单次说话也先别关麦：他多半还在往下说，说完自己会关，最多等十秒
-  func stop(said: Bool = false) { dropChase(); stopSight(); speak.hush(); if busy { agent.stop() }; clearSpeech(); Overlay.shared.clear(); if let a = ask { a.answer(a.options.count - 1) }; if !voice.keep { if said, let t = voice.route.unfinished { Task { [weak self] in try? await Task.sleep(nanoseconds: 10_000_000_000); if let self, !self.voice.keep, self.voice.route.hears(t) { self.hush() } } } else { hush() } } }
+  func stop(said: Bool = false) { dropChase(); stopSight(); speak.hush(); if busy { agent.stop(said: said) }; clearSpeech(); Overlay.shared.clear(); if let a = ask { a.answer(a.options.count - 1) }; if !voice.keep { if said, let t = voice.route.unfinished { Task { [weak self] in try? await Task.sleep(nanoseconds: 10_000_000_000); if let self, !self.voice.keep, self.voice.route.hears(t) { self.hush() } } } else { hush() } } }
   private func withdrawApproval() { if let a = ask { a.answer(a.options.count - 1) } }
-  func pause() { guard busy, hold == .no else { return }; dropChase(); sightPrompt = nil; hold = .soon; voice.route.markPause(); agent.pause(); withdrawApproval() }
+  func pause(lost: Bool = false /* 那边已经自己停了：按钮还没来得及变回来，也照样把该收的收了 */) { guard busy, hold == .no || lost else { return }; dropChase(); sightPrompt = nil; if hold == .no { hold = .soon }; voice.route.markPause(); agent.pause(); withdrawApproval() }
   // 锁屏、合盖、切换用户：人不在跟前，不能还在录；手上的任务做完这一步也停住，回来点“继续”才接着做
   func away() { if busy { agent.pause() }; hush(); if busy { halfway("screen_locked") }; if busy, hold == .no { add("你离开了，先停在这里，回来点“继续”接着做", false); pause() } }
   // 正用着真鼠标真键盘就当场松手；没在用就只作废旧图、旧编号
@@ -437,10 +441,10 @@ struct NativeMicGuard {
   func hush() { stopSight(); voice.close(); clearSpeech(); speak.hush() }
   func toggleMute() { if nativeActive {stopSight();return}; if mic == .muted { Task { await voice.unmute() } } else { stopSight(); voice.mute(); clearSpeech(); speak.hush() } }
   // 结束会话：不录了、手里的活停掉、Claude 会话关掉、“只这次”的授权清掉。排着的留着，等人点才开始
-  func endSession() { chase = nil; if busy { agent.stop() }; hush(); // 先停再关麦：不然会当成话没听完，又去暂停
-    lines = []; result = nil; detail = ""; says = [:]; parked = nil; tasks.hold(true); if busy { ending = true; stop() }; agent.reset() }
+  func endSession() { chase = nil; let working = busy; if busy { agent.stop() }; hush(); // 先停再关麦：不然会当成话没听完，又去暂停
+    lines = []; result = nil; detail = ""; says = [:]; parked = nil; tasks.hold(true); if working { ending = true; stop() } /* 手上那件还没收完场：收完那一刻再清，现在清会和它抢同一份东西 */ else { agent.reset() } }
   func leave() { endSession(); input = ""; panel?.orderOut(nil) }
-  func bye() { agent.stop(); endNative(); voice.close(); speak.hush(); if let n = now { tasks.set(n, .cut, note: "退出程序时还没做完") }; agent.reset() }
+  func bye() { agent.stop(); endNative(); voice.close(); speak.hush(); if let n = now { tasks.set(n, .cut, note: "退出程序时还没做完") }; if !busy { agent.reset() } }
   func newModel() { if busy { swap = true } else { agent.reset() } }
 
   func toggleVoice() {
@@ -552,7 +556,7 @@ struct PanelView: View {
     if m.ask != nil || m.sightPrompt != nil { return Say(icon: "hand.raised.fill", tint: .orange, text: "等你确认") }
     if m.locked { return Say(icon: "lock.fill", tint: .orange, text: "Claude Code 按了停止") }
     if !m.partial.isEmpty, !m.input.isEmpty { return Say(icon: "waveform", tint: m.mic == .listening ? .red : .secondary, text: tail(m.partial), newest: true) } // 输入框里有字的时候，灰字看不见，改在这里显示
-    if m.busy {
+    if m.busy, m.hold != .no || m.result == nil { // 答案已经先给了、只是在等着送他回去的：显示答案
       switch m.hold {
       case .yes: return Say(icon: "pause.fill", text: "已暂停")
       case .soon: return Say(text: "做完这一步就停住…", spin: true)

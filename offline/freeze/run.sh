@@ -6,7 +6,7 @@
 # 退出 0 才算过。任何一项超时、中途崩、没跑够数都算没过
 set -u; H=$(cd "$(dirname "$0")" && pwd -P); V=$(cd "$H/../.." && pwd -P); SRC=$(cd "${SRC:-$V/src}" && pwd -P); OUT=${OUT:-$V/build/freeze}; rm -rf "$OUT/log"; mkdir -p "$OUT"/{canary,logic,world,panel,live,log,mc}; OUT=$(cd "$OUT" && pwd -P); L=$OUT/log; bad=0
 EYE=novision; MORE=(); [ -f "$SRC/Recheck.swift" ] && { EYE=vision; MORE=("$SRC/Recheck.swift"); } # 有没有“动作之间拿新画面再问一句”
-NEXT=(); [ -f "$SRC/Reflex.swift" ] && NEXT=("$H"/{follow,page,target}.swift) || NEXT=("$H/nofollow.swift") # 有没有“停，往回一点，点第二个”和翻页
+NEXT=(); [ -f "$SRC/Reflex.swift" ] && NEXT=("$H"/{follow,page,target,soak,steady}.swift) || NEXT=("$H/nofollow.swift") # 有没有“停，往回一点，点第二个”和翻页
 F=(-swift-version 5 -target arm64-apple-macos26.0 -module-cache-path "$OUT/mc"); mark() { cat "$SRC"/*.swift | shasum -a 256 | cut -c1-16; }; before=$(mark); echo "源码 $SRC 指纹 $before  $(date '+%F %T')"
 no() { echo "✗ $1"; bad=$((bad+1)); }
 # 一、编译。正式、测试、语音实验三种都要能编；测试程序各编各的
@@ -32,7 +32,7 @@ sum() { local n=$1 want=$2 f rc ok=1; shift 2; for f in "$@"; do rc=$(cat "$L/$f
 for i in 0 1 2 3 4 5 6 7; do go panel "接线$i" "$OUT/panel/run/接线$i/run" panel $i 8; [ $EYE = novision ] || go panel "画面$i" "$OUT/panel/run/画面$i/run" vision $i 8; done; wait
 sum "小窗接线：四种拦法、改口、任务队列、旧票、双击、接管、45 秒长句、收尾" 132 接线{0..7}; grep -h "漏 \[[^]]" "$L"/接线*.txt && no "有真调用漏出来"
 [ $EYE = novision ] || { sum "连续画面到决策入口（假模型）" 83 画面{0..7}; }
-[ -f "$SRC/Reflex.swift" ] && { for i in 0 1 2 3 4 5 6 7; do go panel "后半句$i" "$OUT/panel/run/后半句$i/run" follow $i 8; go panel "翻页$i" "$OUT/panel/run/翻页$i/run" page $i 8; go panel "目标$i" "$OUT/panel/run/目标$i/run" target $i 8; done; wait; sum "停，往回一点，点第二个（全交给 Claude、本机快速通道各一遍）" 280 后半句{0..7}
+[ -f "$SRC/Reflex.swift" ] && { for i in 0 1 2 3 4 5 6 7; do go panel "后半句$i" "$OUT/panel/run/后半句$i/run" follow $i 8; go panel "翻页$i" "$OUT/panel/run/翻页$i/run" page $i 8; go panel "目标$i" "$OUT/panel/run/目标$i/run" target $i 8; done; wait; for i in 0 1 2 3 4 5; do go panel "稳$i" "$OUT/panel/run/稳$i/run" steady $i 6; done; wait; sum "开着好几天会遇到的：会话断了、攒满、管道堵住、存档换人、收场那几秒" 61 稳{0..5}; sum "停，往回一点，点第二个（全交给 Claude、本机快速通道各一遍）" 280 后半句{0..7}
   sum "原生音视频的翻页：每个空隙打断一次" 9 翻页{0..7}; sum "目标从 A 挪到 B、A 留作诱饵" 5 目标{0..7}; }
 [ -f "$SRC/NativeDecision.swift" ] && [ -f "$V/offline/DecisionChecks.swift" ] && { bash "$H/v7checks.sh" "$SRC" "$OUT/v7" "$OUT/mc" 2>/dev/null || bad=$((bad+1)); }
 go logic 逻辑 700; go logic 长句 0; go world 单项 "$OUT/world/run/单项/run" extra all; go live 状态机 8000 1; go live 状态机2 8000 2; wait

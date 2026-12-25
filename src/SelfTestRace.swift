@@ -66,7 +66,7 @@ extension SelfTest {
     // 十二、收消息：超长的扔掉、后面的照收，最后一行没换行也算
     do { var p: [Int32] = [0, 0]; pipe(&p); let w = p[1]; DispatchQueue.global().async { for s in ["{}\n", String(repeating: "x", count: 300_000) + "\n", "\n", "ok\n", "tail"] { let b = Array(s.utf8); var i = 0; while i < b.count { i += write(w, Array(b[i...]), b.count - i) } }; close(w) }
       let l = Lines(p[0], most: 100_000); var got: [String] = []; while let g = l.next() { if case .line(let b) = g { got.append(String(decoding: b, as: UTF8.self)) } else { got.append("长") } }; t("超长消息不装进内存、不误伤后面的 \(got)", got == ["{}", "长", "", "ok", "tail"]); close(p[0]) }
-    t("结果里有无穷大也不崩", ((MCPServer.text(["scale": Double.infinity])["content"] as? [[String: Any]])?.first?["text"] as? String ?? "").contains("internal")); let o = Once(); t("同一个框只认第一次回答", o.first() && !o.first())
+    t("结果里有无穷大也不崩，别的照样交出去", ((MCPServer.text(["scale": Double.infinity, "ok": 1])["content"] as? [[String: Any]])?.first?["text"] as? String ?? "") == #"{"ok":1,"scale":null}"#); let o = Once(); t("同一个框只认第一次回答", o.first() && !o.first())
 
     // 急停和监听
     do { let e = Esc(); let off = [e.hit(0), e.hit(100)]; e.arm(true); t("连按两次 Esc", off == [false, false] && !e.hit(5000) && e.hit(5600) && !e.hit(5700) && !e.hit(6701) && e.hit(7701)) }

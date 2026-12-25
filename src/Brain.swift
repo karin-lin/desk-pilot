@@ -5,11 +5,12 @@ import Foundation
 protocol Thinker: AnyObject {
   func ask(_ text: String, image: Data?) async throws -> String
   func ask(_ text: String, image: Data?, piece: @escaping (String?) -> Void) async throws -> String // 边说边给：来一截叫一次 piece；给空 = 重新开口，前面给过的都不算。返回的还是整段
+  var over: Bool { get } // 那头已经断了，再问也没用
   func abandon() // 不等了，正在等的那次立刻返回
   func close()
 }
 // 不会边说边给的，就等说完一次给全
-extension Thinker { func ask(_ text: String, image: Data?, piece: @escaping (String?) -> Void) async throws -> String { let s = try await ask(text, image: image); piece(s); return s } }
+extension Thinker { var over: Bool { false }; func ask(_ text: String, image: Data?, piece: @escaping (String?) -> Void) async throws -> String { let s = try await ask(text, image: image); piece(s); return s } }
 
 // 真要写出去的那一刻再核对一次；不成就不发
 protocol Sender: Thinker { func send(_ text: String, image: Data?, past: [PastImage], valid: @escaping () -> Bool, piece: @escaping (String?) -> Void) async throws -> String }
@@ -44,6 +45,7 @@ final class Brain: Sender {
   // 一问写成一行；里面有几张图
   static func line(_ text: String, _ image: Data?, _ past: [PastImage]) throws -> (Data, Int) { let content = ContextTurn.content(text, image: image, past: past)
     var line = try JSONSerialization.data(withJSONObject: ["type": "user", "message": ["role": "user", "content": content]]); line.append(10); return (line, content.filter { ($0["type"] as? String) == "image" }.count) }
+  var over: Bool { wire.over }
   func abandon() { wire.cut(CancellationError()); close() }
   // 只关输入让它自己退出，不强杀：强杀可能打断登录凭证续期，把机主全机的 Claude 弄掉线。
   func close() { try? inp.fileHandleForWriting.close() }

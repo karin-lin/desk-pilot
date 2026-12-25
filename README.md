@@ -8,7 +8,7 @@ Written in Swift with no third-party dependencies.
 
 English / [简体中文](README.zh-CN.md)
 
-> **Beta.** The logic is covered by a large simulated test suite. Version 2.0 has not yet been tested with a real microphone, a real mouse or real apps. It controls your computer, so read [Before you run it](#before-you-run-it) first.
+> **Beta.** The logic is covered by a large simulated test suite. Version 2.0.1 has not yet been tested with a real microphone, a real mouse or real apps. It controls your computer, so read [Before you run it](#before-you-run-it) first.
 >
 > The interface, spoken commands and code comments are in Chinese. Some English and Japanese phrases are understood too.
 
@@ -90,13 +90,15 @@ Click **开始往下滚** (start scrolling), then **当作说了** (pretend I sa
 bash offline/freeze/run.sh          # a few minutes
 bash offline/freeze/run.sh full     # interrupts at every step, about 13 minutes on an M4
 python3 -I offline/freeze/mutate.py # breaks the code on purpose to see if the tests notice
+bash offline/freeze/soak.sh         # long run: one panel, many tasks, random interruptions
+python3 -I offline/mcp_soak.py build/DeskPilot.app/Contents/MacOS/DeskPilot  # MCP stress, sends only messages that do nothing
 ```
 
 They run in a macOS sandbox with made-up windows, events and audio. They cannot reach the real mouse, screen, microphone or network.
 
 What the tests cannot tell you:
 
-- Nothing has been checked against a real microphone, or real apps, in 2.0. An earlier version (1.4) passed 47 of 48 real-mouse checks in a dedicated test window. The remaining one stopped without clicking.
+- Nothing has been checked against a real microphone, or real apps, in 2.0.1. An earlier version (1.4) passed 47 of 48 real-mouse checks in a dedicated test window. The remaining one stopped without clicking.
 - An optional check compares a fresh picture of the window between steps. It is off, and there is no setting for it. With it off, a change that shows only in the pixels and not in the interface text can be missed.
 
 ## Code map

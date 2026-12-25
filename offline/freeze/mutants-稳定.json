@@ -1,0 +1,760 @@
+[
+ {
+  "name": "稳·开工时不换断了的会话",
+  "file": "Agent",
+  "edits": [
+   [
+    "if let b = brain, b.over { detachBrain()?.close() }; warm(); guard",
+    "warm(); guard"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·唤出时不换断了的会话",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !running, let b = brain, b.over {",
+    "if false, let b = brain, b.over {"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·报错收场不换会话",
+  "file": "Agent",
+  "edits": [
+   [
+    "|| e.code == \"claude_error\" /*",
+    "|| false /*"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·报错收场认不出",
+  "file": "Stream",
+  "edits": [
+   [
+    ": s, \"claude_error\"))",
+    ": s))"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·攒满了不换",
+  "file": "Agent",
+  "edits": [
+   [
+    "guard load > Self.full,",
+    "guard false,"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·换会话不带结论",
+  "file": "Agent",
+  "edits": [
+   [
+    "(freshSession ? recap(prior?.task) : \"\")",
+    "\"\""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·等他回答也换会话",
+  "file": "Agent",
+  "edits": [
+   [
+    "!talk.asks, !stopped else",
+    "!stopped else"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·写堵住就都堵住",
+  "file": "Stream",
+  "edits": [
+   [
+    "pen.async { [self] in if over { return }",
+    "q.async { [self] in if over { return }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·存档好了提醒不撤",
+  "file": "Tasks",
+  "edits": [
+   [
+    " else if trouble == Self.jam { trouble = nil }",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·存档的锁不再抢",
+  "file": "Tasks",
+  "edits": [
+   [
+    "guard fd < 0 else { return }; grab(); guard",
+    "guard fd < 0 else { return }; guard"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·先开那份存着的不并进来",
+  "file": "Tasks",
+  "edits": [
+   [
+    "old = (kept() ?? []).filter",
+    "old = [Job]().filter"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·新装的App不重扫",
+  "file": "Agent",
+  "edits": [
+   [
+    "let x = list(over: 10_000)",
+    "let x = index"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·答案不先给",
+  "file": "Agent",
+  "edits": [
+   [
+    "; answered(o) }",
+    " }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·送他回去时点停又放回原话",
+  "file": "Panel",
+  "edits": [
+   [
+    "(told ? nil : whole)",
+    "whole"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·又说给我看看不重放",
+  "file": "Agent",
+  "edits": [
+   [
+    "if c || c != wants {",
+    "if c != wants {"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·没放到前面不说",
+  "file": "Agent",
+  "edits": [
+   [
+    "if ok, wants, !Hand.backgroundOnly",
+    "if false, wants, !Hand.backgroundOnly"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·后半句做完不送回",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !follow { Home.shared.forget() }",
+    "Home.shared.forget()"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·清空不按删除",
+  "file": "Hand",
+  "edits": [
+   [
+    "if text.isEmpty, !append { try beforeInput()",
+    "if false, !append { try beforeInput()"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·没清空也说成了",
+  "file": "Hand",
+  "edits": [
+   [
+    "if words.isEmpty, was.isEmpty, !now",
+    "if false, was.isEmpty, !now"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·表格里一格一格找",
+  "file": "Hand",
+  "edits": [
+   [
+    "if ![\"AXTable\", \"AXOutline\", \"AXList\", \"AXWebArea\"].contains(r) {",
+    "if true {"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·喊停了还接着找",
+  "file": "Hand",
+  "edits": [
+   [
+    "return skimmed || stopped() }",
+    "return skimmed }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口两下写字之间不查停",
+  "file": "Controller",
+  "edits": [
+   [
+    "h.beforeInput = { [weak self] in if self?.stopped ?? true {",
+    "h.beforeInput = { [weak self] in if self == nil {"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口按键写错不先拦",
+  "file": "Controller",
+  "edits": [
+   [
+    "Keys.code(c.key) != nil else { throw bad(\"不认识按键",
+    "Keys.code(c.key) != nil else { if true { return }; throw bad(\"不认识按键"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口半个表情整条扔掉",
+  "file": "MCP",
+  "edits": [
+   [
+    "{ o = clean(o) as? [String: Any] ?? [:] }",
+    "{ }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口叠着分不清也截",
+  "file": "Controller",
+  "edits": [
+   [
+    "if web, k.count > 1 { throw",
+    "if false, k.count > 1 { throw"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口标题带后缀认不出",
+  "file": "Controller",
+  "edits": [
+   [
+    "title.hasPrefix(ws[$0].title)",
+    "false"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口小条不错开",
+  "file": "MCP",
+  "edits": [
+   [
+    "where o.intersects(x) {",
+    "where o.isNull {"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接手时别人排着的顺着做",
+  "file": "Tasks",
+  "edits": [
+   [
+    "if old.contains(where: { $0.state == .queued }) { held = true }",
+    "if queue.isEmpty, old.contains(where: { $0.state == .queued }) { held = true }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·没接手就删记录",
+  "file": "Tasks",
+  "edits": [
+   [
+    "func forget() { takeOver()",
+    "func forget() { _ = 0"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·往回一点也送走",
+  "file": "Agent",
+  "edits": [
+   [
+    "if stay { Home.shared.forget() }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·念着答案说停也收会话",
+  "file": "Agent",
+  "edits": [
+   [
+    "let hush = said && lock.withLock { given }",
+    "let hush = false"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·自己点开的也算我们带走",
+  "file": "Front",
+  "edits": [
+   [
+    "return his || away || reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(0)) || up.map { reins.clicked(p, since: $0, press: true, owner: Hand.owners(0)) } ?? false }",
+    "return false }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·漏写要打什么当清空",
+  "file": "Agent",
+  "edits": [
+   [
+    "guard let t = s[\"text\"] as? String else { throw Fail(\"没写要打什么（text），没有动那个框\") }",
+    "let t = s[\"text\"] as? String ?? \"\""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·焦点跑了还按删除",
+  "file": "Hand",
+  "edits": [
+   [
+    "guard inside() else { throw Fail(\"光标不在那个框里了，没有清空，重新看一遍\", \"focus_lost\") }",
+    "_ = 0"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·没找完就拿侧栏顶替",
+  "file": "Hand",
+  "edits": [
+   [
+    "if enough() { return nil }; let r = ask(",
+    "if enough() { return stopped() ? nil : found.first }; let r = ask("
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口整屏拿眼前那扇顶替",
+  "file": "Controller",
+  "edits": [
+   [
+    "near < (strict ? 8.001 : 60)",
+    "near < 60"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口整屏不看标题",
+  "file": "Controller",
+  "edits": [
+   [
+    "if strict, web, named.isEmpty { return nil }",
+    "if strict, web, named.isEmpty { return k[0] }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口短标题也算对上",
+  "file": "Controller",
+  "edits": [
+   [
+    "head = some.filter { ws[$0].title.count == long }",
+    "head = long > 0 ? some : some"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口副屏上的小条看不见",
+  "file": "MCP",
+  "edits": [
+   [
+    "CGRect(x: w.minX, y: top - s.maxY, width: w.width, height: s.height)",
+    "CGRect(x: w.minX, y: 0, width: w.width, height: top)"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·被停的那件不记",
+  "file": "Agent",
+  "edits": [
+   [
+    "{ let t = String(task.prefix(120)); past.append",
+    "{ if o.cut { return }; let t = String(task.prefix(120)); past.append"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·被停的那件说两遍",
+  "file": "Agent",
+  "edits": [
+   [
+    "recap(prior?.task)",
+    "recap(nil)"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·后半句换过App送到中间那个",
+  "file": "Agent",
+  "edits": [
+   [
+    "if !follow { Home.shared.forget() }",
+    "if !follow || Self.seeing(task) { Home.shared.forget() }"
+   ],
+   [
+    "if stay { Home.shared.forget() }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·在自己窗口里点过就不送回",
+  "file": "Front",
+  "edits": [
+   [
+    "return his || away || reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(0)) || up.map { reins.clicked(p, since: $0, press: true, owner: Hand.owners(0)) } ?? false }",
+    "return l.withLock { hisAt >= t } }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·点了Dock也当我们带走的",
+  "file": "Front",
+  "edits": [
+   [
+    "reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(0)) || ",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·自己切过去的也送回",
+  "file": "Front",
+  "edits": [
+   [
+    "cur == p ? byHim >= t : hisAt >= t && mono() - hisAt < 600 /* 通知还没到 */",
+    "false"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·空的那一层停不下来",
+  "file": "Hand",
+  "edits": [
+   [
+    "for e in layer { if enough() { return nil }; let kids",
+    "for e in layer { let kids"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·找到正文还往里钻",
+  "file": "Hand",
+  "edits": [
+   [
+    "{ found.append(x); continue }",
+    "{ found.append(x) }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·没答上来当成没有",
+  "file": "Hand",
+  "edits": [
+   [
+    ", mono() - t > 1000 { skimmed = true }; return v",
+    ", mono() < 0 { skimmed = true }; return v"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·接口·自己点开的也送走",
+  "file": "Controller",
+  "edits": [
+   [
+    ", !Front.shared.led(to: h.pid, from: b4, since: t0, reins)",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·晚到的“接着做了”把按钮盖回暂停",
+  "file": "Panel",
+  "edits": [
+   [
+    "b ? .yes : self.agent.onHold ? .soon : .no",
+    "b ? .yes : .no"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·答完允许那一下也算他切的",
+  "file": "Front",
+  "edits": [
+   [
+    "cur == p ? byHim >= t :",
+    "cur == p ? byHim > 0 :"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·去第三个App只看也送走",
+  "file": "Front",
+  "edits": [
+   [
+    "his || away || ",
+    "his || "
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·跳出来就点进去也送走",
+  "file": "Front",
+  "edits": [
+   [
+    " || up.map { reins.clicked(p, since: $0, press: true, owner: Hand.owners(0)) } ?? false",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·问不出点了谁就当没走",
+  "file": "Front",
+  "edits": [
+   [
+    "reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(0))",
+    "reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(b4))"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·比大小时卡住就选侧栏",
+  "file": "Hand",
+  "edits": [
+   [
+    "if f == nil, mono() - t > 1000 { skimmed = true; return nil }; ",
+    ""
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·看一眼又回来也算走开",
+  "file": "Front",
+  "edits": [
+   [
+    "trail.last { $0.t > t && ![p, getpid()].contains($0.pid) }.map { $0.pid != b4 } ?? false",
+    "trail.contains { $0.t > t && ![b4, p, getpid()].contains($0.pid) }"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·滚轮也算点进去了",
+  "file": "Front",
+  "edits": [
+   [
+    "since: $0, press: true, owner",
+    "since: $0, owner"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ },
+ {
+  "name": "稳·后来的回车把早先那下带活",
+  "file": "Front",
+  "edits": [
+   [
+    "cur == p ? byHim >= t :",
+    "cur == p ? byHim > 0 && hisAt >= t :"
+   ]
+  ],
+  "tests": [
+   "稳"
+  ]
+ }
+]

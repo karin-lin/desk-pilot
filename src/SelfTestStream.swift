@@ -63,7 +63,7 @@ extension SelfTest {
       let sent = Notes(), w = Wire(patience: 0.25) { sent.add(String(decoding: $0, as: UTF8.self)) }, x = Notes(), y = Notes()
       let r1 = said(w, "一", x); _ = await until { sent.count == 1 }; let r2 = said(w, "二", y); try? await Task.sleep(nanoseconds: 20_000_000); o.t("second question waits", sent.count == 1)
       w.feed(noise + start + think + word("甲") + word("乙") + fin("甲乙") + start + word("丙") + fin("丙")) // 全挤在一次里到
-      let (v1, v2) = (await r1.value, await r2.value); o.t("back to back", v1 == "甲乙" && v2 == "丙" && x.take() == ["甲", "乙"] && y.take() == ["丙"] && sent.take() == ["一", "二"])
+      let (v1, v2) = (await r1.value, await r2.value); _ = await until { sent.count == 2 } /* 写是另一条队列干的，这里答得比写还快 */; o.t("back to back", v1 == "甲乙" && v2 == "丙" && x.take() == ["甲", "乙"] && y.take() == ["丙"] && sent.take() == ["一", "二"])
       let r3 = said(w, "三", x); _ = await until { sent.count == 1 }; for b in start + word("碎") + start + word("好") + fin("好") { w.feed(Data([b])) }; let v3 = await r3.value; o.t("byte by byte, started over", v3 == "好" && x.take() == ["碎", "重来", "好"])
       _ = sent.take(); let v4 = await said(w, "四", x).value; o.t("no answer", v4 == "错：Claude 60 秒没有回答"); let r5 = said(w, "五", y); try? await Task.sleep(nanoseconds: 20_000_000); o.t("late tail still holds the line", sent.take() == ["四"])
       w.feed(word("旧") + fin("旧")); _ = await until { sent.count == 1 }; w.feed(word("新") + fin("新")); let v5 = await r5.value; o.t("late tail goes to nobody", v5 == "新" && x.take() == [] && y.take() == ["新"])

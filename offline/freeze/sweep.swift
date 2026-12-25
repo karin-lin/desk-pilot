@@ -5,7 +5,7 @@ enum Mix: String, CaseIterable { case talkPause = "开口再暂停", pauseTalk =
 final class Diary: @unchecked Sendable { private let l = NSLock(); private var x: [(Int, String)] = [], v: [String: Int] = [:]; var asks: [Int] = [], a: VoiceRoute.Ticket?, b: VoiceRoute.Ticket?, fired: String?
   @discardableResult func note(_ s: String) -> Int { let k = Seam.clock; l.withLock { x.append((k, s)); v[s] = k }; return k }
   func at(_ s: String) -> Int { l.withLock { v[s] ?? -1 } }; var all: [(Int, String)] { l.withLock { x } }
-  func ask() { let k = note("问模型"); l.withLock { asks.append(k) } }; var seen: String? { l.withLock { fired } }; func fire(_ s: String) { l.withLock { fired = s } } }
+  func ask() { let k = Asked.take(note("问模型")); l.withLock { asks.append(k) } }; var seen: String? { l.withLock { fired } }; func fire(_ s: String) { l.withLock { fired = s } } }
 struct Seen3 { var bad: [String] = [], fired: String?, seams = 0, ok = false, homed = false, late = 0, redo = false, kept: String?, old: String?, askOld = false, same = false, next = false, ms = 0.0, tidy = 0, gap = false, boxed = false, again = false; var story = "" }
 @MainActor func mixOne(_ c: Case, _ k: Int, _ m: Mix, _ word: String) async -> Seen3 {
   var o = Seen3(); let d = Diary(), t0 = DispatchTime.now(); Dog.pat("\(c.name)·\(m.rawValue)·「\(word)」第 \(k) 处", d); let L = Fingers.left; Knob.fix = [.fixPause, .fixTime].contains(m) ? 40_000_000 : 10_000_000_000
@@ -38,7 +38,7 @@ struct Seen3 { var bad: [String] = [], fired: String?, seams = 0, ok = false, ho
     if [.stopTalk].contains(m) { _ = await r.until(1) { d.at("点停") >= 0 }; block = min(max(block, 0), d.at("点停")) }
     func held(_ s: String) async { if r.m.busy { let y = await r.until(1.5) { r.m.hold == .yes || !r.m.busy || !w.agent.running /* 已经没做成、收场了，只是在等他说完 */ }; if !y { o.bad.append("\(s)：该停住没停住 \(r.m.hold)") } } }
     func still(_ s: String) { if r.m.busy, r.m.hold == .no { o.bad.append("\(s) 把手动暂停解开了") } }
-    func over(_ s: String) { r.hear(s == "B" ? d.b : d.a, s == "B" ? "" : word, final: true); d.note("说完" + s) }
+    func over(_ s: String) { r.hear(s == "B" ? d.b : d.a, s == "B" ? "" : word, final: true); d.note("说完" + s); DispatchQueue.main.async { d.note("交到" + s) } /* 定稿要排队经过主线程才到任务手里：到了以后才谈得上“还拿旧的去问” */ }
     switch m {
     case .talkOnly: await r.pass(12); free = d.note("放开"); over("A")
     case .talkPause: await held("开口再暂停"); await r.pass(6); over("A"); await r.pass(12); still("A 说完"); free = d.note("放开"); r.m.resume()
@@ -62,7 +62,7 @@ struct Seen3 { var bad: [String] = [], fired: String?, seams = 0, ok = false, ho
     let took = [.talkTake, .takeTalk, .takeHold].contains(m), fresh = !main.contains { $0.seq < block && !$0.refused && !["挪光标", "切到前台", "做 AXScrollToVisible", "写 AXFocused"].contains($0.what) }
     let quiet = word.isEmpty && ([.talkOnly, .talkTalk].contains(m) || took && !inside && fresh), told = word == "红色的那个" && [.talkOnly, .talkPause, .pauseTalk, .talkTake, .takeTalk, .takeHold, .talkTalk].contains(m), heardAt = r.b.asked.dropFirst(needsLook ? 1 : 0).firstIndex { $0.contains(word) }.map { $0 - (needsLook ? 1 : 0) }, next = told ? heardAt.flatMap { d.asks.indices.contains($0) ? d.asks[$0] : nil } ?? Int.max : d.asks.first { $0 > (o.again ? d.at("说完A") : block) } ?? Int.max /* 又停过一次：得是那以后重新问的 */, after = main.filter { $0.seq > free }; if m == .takeOnly { let z = d.at("接管"), ask = d.asks.first { $0 > z } ?? Int.max; o.kept = main.first { $0.seq > z && $0.seq < ask && !($0.hold > 0 && $0.hold < z) }?.what }
     else if !quiet, let x = after.first(where: { $0.seq < next }) { if took, word.isEmpty { let e = mono(); o.old = x.what; o.askOld = true; _ = e } else { o.bad.append("放开以后旧步骤接着做：\(x.what)") } }
-    if told { if heardAt == nil { if r.m.input.contains(word), r.m.result?.1 == false { o.boxed = true } else if d.at("开口时已经收尾") >= 0 { o.gap = true } else { o.bad.append("他说的话没送到模型") } }; if let z = d.asks.first(where: { $0 > d.at("说完" + (m == .talkTalk ? "B" : "A")) }), heardAt != nil, z < next { o.bad.append("说了新话以后，旧任务又没带着这句去问了一次") } } // 送到的那次之前，不许拿旧情况再问
+    if told { if heardAt == nil { if r.m.input.contains(word), r.m.result?.1 == false { o.boxed = true } else if d.at("开口时已经收尾") >= 0 { o.gap = true } else { o.bad.append("他说的话没送到模型") } }; if let z = d.asks.first(where: { $0 > d.at("交到" + (m == .talkTalk ? "B" : "A")) }), heardAt != nil, z < next { o.bad.append("说了新话以后，旧任务又没带着这句去问了一次") } } // 送到的那次之前，不许拿旧情况再问
     for x in ["还前台", "做 AXCancel"] { let k = Seam.lands.filter { $0.clean && $0.what == x && $0.seq > block && $0.seq < free }.count; if k > 1 { o.bad.append("挡着的时候\(x) \(k) 次") }; if k > 0 { o.tidy += 1 } } // 只是还原，照做；可每样最多一次
     if [.talkStop, .stopTalk].contains(m) { if !after.isEmpty || r.m.result?.1 == true && main.contains(where: { $0.seq > block }) { o.bad.append("喊停以后还动了") }; if d.asks.contains(where: { $0 > d.at("说完A") && d.at("说完A") > 0 }) { o.bad.append("喊停以后又去问模型") } }
     else { if n == 0, !(main.contains { $0.what == "鼠标按下" }) { o.bad.append("最后没做成，也没说：\(r.m.result as Any)") }; if r.m.hold != .no { o.bad.append("收场了还显示停着") } }
@@ -91,6 +91,8 @@ func web(_ c: Case) -> Int { c.name == "开网页" ? Seam.lands.filter { $0.what
   if mode == "follow" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await follows() }
   if mode == "see" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await seen() }
   if mode == "reflex" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await reflex() }
+  if mode == "steady" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await steadies() }
+  if mode == "soak" { alarm(3500); await soak(Int(A[3])!, UInt64(A[4])!) }
   if mode == "page" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await pages() }
   if mode == "target" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await targets() }
   if mode == "vision" { if A.count > 4 { shard = (Int(A[3])!, Int(A[4])!) }; await visions() }

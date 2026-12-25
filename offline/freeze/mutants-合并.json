@@ -8,8 +8,8 @@
     "plan = quick"
    ],
    [
-    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil }",
-    "if plan == nil { quick = nil }"
+    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil; load",
+    "if plan == nil { quick = nil; load"
    ]
   ],
   "tests": [
@@ -316,8 +316,8 @@
   "file": "Agent",
   "edits": [
    [
-    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil }",
-    "if !w.isEmpty { quick = nil; plan = nil }"
+    "if !w.isEmpty { plan = nil }; if plan == nil { quick = nil; load",
+    "if !w.isEmpty { quick = nil; plan = nil }; if plan == nil { load"
    ]
   ],
   "tests": [

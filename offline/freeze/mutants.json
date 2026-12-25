@@ -737,6 +737,25 @@
   "tests": [
    "逻辑",
    "单项"
+  ],
+  "why": "后面问完画面那一行还有同样的一层；两层都拆的样本见“断线照做·两层都拆”"
+ },
+ {
+  "name": "断线照做·两层都拆",
+  "file": "Agent",
+  "edits": [
+   [
+    "if reply.done { _ = try reply.whole() } // 等的时候那边断了",
+    "// 等的时候那边断了"
+   ],
+   [
+    "let no = try await glanced(watch); if reply.done { _ = try reply.whole() }; if reply.void",
+    "let no = try await glanced(watch); if reply.void"
+   ]
+  ],
+  "tests": [
+   "逻辑",
+   "单项"
   ]
  },
  {
@@ -1310,8 +1329,8 @@
   "file": "Panel",
   "edits": [
    [
-    "hold = .soon; voice.route.markPause(); agent.pause()",
-    "hold = .soon; agent.pause()"
+    "if hold == .no { hold = .soon }; voice.route.markPause(); agent.pause()",
+    "if hold == .no { hold = .soon }; agent.pause()"
    ]
   ],
   "tests": [
@@ -1420,7 +1439,8 @@
   ],
   "tests": [
    "接线"
-  ]
+  ],
+  "why": "还有一层拦着：这句同时记进没算进来的名单，小窗收尾时照样停下"
  },
  {
   "name": "作废的后半段嗯一声也停",

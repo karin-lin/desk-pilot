@@ -5,7 +5,7 @@ import ScreenCaptureKit
 struct Err: Error { let code: String, msg: String; init(_ c: String, _ m: String) { code = c; msg = m } }
 
 final class Controller {
-  static let version = "2.0"
+  static let version = "2.0.1"
   // window：按窗口截的还是按整屏截的；wins：画面里画了哪几个窗口；windows、human：截之前的窗口指纹和真人计数，动手前拿来比；box：那时窗口在哪儿；page：那时在哪个网页；focus：那时光标在哪个框里；cut：窗口有一截没画出来；off：截图服务报的位置和窗口清单对不上的那几扇，各差多少（画面的范围照清单写）
   struct Frame { var id = ""; let map: Map; let img: CGImage; let time: Double; let windows: Int; let human: Int; let window: Bool; let wins: Set<Int>; let asked: CGRect?; let side: Double /* 当初怎么截的，核对时照样再截一张 */; var box = CGRect.null, page = "", focus: Spot?, cut = false, off: [Int: [Int]] = [:], veiled = false /* 地址栏的候选列表涂掉了 */ }
   struct Spot { let el: AXUIElement, r: CGRect?, role: String
@@ -43,7 +43,7 @@ final class Controller {
   var canSeeOwner = false, canSeeKeys = false, hears: () -> Bool = { true }   // hears：监听此刻还活着没有
   private var seen = 0, answers = 0, checked = false, gentle = false   // seen：这一批认可的“真人计数”；answers：里头有几下是在答我们弹的框；checked：这一批的画面核对过没有；gentle：上一步只是打字、挪光标，界面不会大变
   // 辅助功能的等待上限要设在“全系统”那个对象上才管得到每一个元素，只设在 App 上时窗口和按钮仍是默认的 6 秒：对方一卡死，读十几个属性就是一分多钟
-  init() { AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.5); reins.sees = { [weak self] in guard let self else { return false }; return self.canSeeOwner && self.canSeeKeys && self.hears() && !Perm.secret } }
+  init() { Hand.brisk(); reins.sees = { [weak self] in guard let self else { return false }; return self.canSeeOwner && self.canSeeKeys && self.hears() && !Perm.secret } }
   @discardableResult private func stop(_ why: String, latch: Bool = false, stale: Bool = false, loud: Bool = false) -> [String] {
     if latch { Latch.set(); lock.withLock { _revoke = true } } // 先锁死再作废排队的：中间就算有一件刚好开工，也会看见锁
     let r = reins.halt(why, stale: stale, force: latch, stop: loud); live.events.wake(); Front.shared.wanted(); dismiss(); state(latched ? "已停止" : "空闲"); return r }
@@ -84,19 +84,24 @@ final class Controller {
   // 测试窗口只认这三个名字。没开着的，只替他开 DeskLab：在后台打开放在 DeskPilot 旁边的那一份，编号对不上的不开。另外两个不替他开：DeskWeb 那头没人喂话就自己退出，DeskShop 一启动可能抢到最前面
   static let labs = ["DeskLab": "com.karin.desklab", "DeskWeb": "com.karin.deskweb", "DeskShop": "com.karin.desklab.shop"]
   static func beside(_ name: String, _ here: URL = Bundle.main.bundleURL) -> URL? { guard name == "DeskLab", let id = labs[name] else { return nil }; let u = here.deletingLastPathComponent().appendingPathComponent(name + ".app"); return Bundle(url: u)?.bundleIdentifier == id ? u : nil }
+  // 换一双手：停没停、他让不让、要不要问，都接到这一个会话上
+  func hook(_ r: NSRunningApplication) -> Hand {
+    let h = Hand(r); h.stopped = { [weak self] in self?.stopped ?? true }; h.pointerBusy = { [weak self] b in self?.through(b) }; h.grants = grants; h.reins = reins
+    h.beforeInput = { [weak self] in if self?.stopped ?? true { throw CancellationError() } } // 打字分好几下写：两下之间他按了停，后一下也不写
+    h.calm = { [weak self, weak h] c in if let self, let h { try self.calm(h, c) } }; h.ask = { [weak self] q, o, pic in guard let self else { return o.count - 1 }; return try await self.question(q, o, pic) }
+    return h }
   func openApp(_ name: String, mark: Reins.Mark? = nil) async throws -> [String: Any] {
     try ready(); let fell = (tripped, trippedAt); trip(); try reins.begin(mark); let at = mono(); board { $0.doing = Doing(step: 1, of: 1, op: "open_app", at: at, state: "running") }; defer { board { $0.doing = nil }; calmDown() }
     let lab = Self.labs[name], place: URL?; if let lab { place = NSRunningApplication.runningApplications(withBundleIdentifier: lab).first?.bundleURL ?? Self.beside(name) } else { place = Apps.find(name) }
     guard let u = place else { throw Err("no_such_app", lab == nil ? "没找到「\(Self.short(name))」。换成它在“应用程序”里显示的名字再试一次，还找不到就告诉机主，别接着猜" : "测试窗口 \(name) 没开着，这边也开不了它，请机主打开以后再来") }
     let id = Bundle(url: u)?.bundleIdentifier ?? "", nm = FileManager.default.displayName(atPath: u.path).replacingOccurrences(of: ".app", with: ""); try await allow(id, nm)
     let c = NSWorkspace.OpenConfiguration(); c.activates = false; c.addsToRecentItems = false
-    let b4 = Hand.frontmost ?? 0, his = b4 > 0 ? Home.window(b4) : nil
+    let b4 = Hand.frontmost ?? 0, t0 = mono(), his = b4 > 0 ? Home.window(b4) : nil
     let r: NSRunningApplication; if let x = NSRunningApplication.runningApplications(withBundleIdentifier: id).first, Hand(x).window != nil { r = x } else { if stopped { throw CancellationError() }; guard turn.take() else { throw Err("busy", "另一个控制者正在操作这台电脑，先不打开新的 App") }; defer { turn.drop() }; r = try await within(15_000, nm, stopped: { [weak self] in self?.stopped ?? true }) { try await NSWorkspace.shared.openApplication(at: u, configuration: c) } }
     if Safety.appDenied(id: r.bundleIdentifier, name: r.localizedName ?? "") || r.bundleIdentifier != id { throw Err("denied_app", "打开以后发现它不是 \(nm)，没有操作") } // 以真正跑起来的那个为准
-    let h = Hand(r); h.stopped = { [weak self] in self?.stopped ?? true }; h.pointerBusy = { [weak self] b in self?.through(b) }; h.grants = grants; h.reins = reins
-    h.calm = { [weak self, weak h] c in if let self, let h { try self.calm(h, c) } }; h.ask = { [weak self] q, o, pic in guard let self else { return o.count - 1 }; return try await self.question(q, o, pic) }
+    let h = hook(r)
     let end = Date().addingTimeInterval(6); while h.window == nil, Perm.ax, Date() < end { if stopped { throw CancellationError() }; try await Task.sleep(nanoseconds: 60_000_000) }
-    guard h.window != nil else { throw Perm.ax ? Err("no_window", "\(nm) 没有打开的窗口") : Err("no_accessibility_permission", "没有辅助功能权限，看不到 \(nm) 的窗口") }; if b4 != h.pid, Hand.frontmost == h.pid { Home.shared.leaving(b4, his, to: h.pid) { [reins] in reins.touched($0.over, since: $0.at, owner: Hand.owners($0.over)) } }; adopt(h); (tripped, trippedAt) = fell; return ["app": h.name, "bundleId": id] } // 等到窗口才换过去：没打开成的，手上还是原来那个 App、原来那份清单
+    guard h.window != nil else { throw Perm.ax ? Err("no_window", "\(nm) 没有打开的窗口") : Err("no_accessibility_permission", "没有辅助功能权限，看不到 \(nm) 的窗口") }; if b4 != h.pid, Hand.frontmost == h.pid, !Front.shared.led(to: h.pid, from: b4, since: t0, reins) { Home.shared.leaving(b4, his, to: h.pid) { [reins] in reins.touched($0.over, since: $0.at, owner: Hand.owners($0.over)) } }; adopt(h); (tripped, trippedAt) = fell; return ["app": h.name, "bundleId": id] } // 等到窗口才换过去：没打开成的，手上还是原来那个 App、原来那份清单
 
   // —— 做完 ——
   // Claude 说这件事做完了：把他送回我们把 App 拿上来以前的那扇窗。他自己换过窗口、正用着这个 App、手还没停、听不见他的，都不动，照实说为什么
@@ -144,6 +149,16 @@ final class Controller {
       if !f.off.isEmpty { bl.withLock { wobble.append(f.off.keys.sorted().map { "\($0) 号 \(f.off[$0]!)" }.joined(separator: "；")) } }
       #endif
       if k > 2 || windowSig() == sig && f.off.allSatisfy({ loose[$0.key] == $0.value }) { loose.merge(f.off) { $1 }; return keep ? store(f) : f }; try await Task.sleep(nanoseconds: 100_000_000) } }
+  // 截图服务的那几扇里，哪扇是选定的。位置最近的不止一扇时靠标题分（辅助功能给的标题后面可能多带一截“ - Google Chrome”，所以只比开头），再不行看哪扇在屏上。浏览器还分不清就不截：另一扇开着什么网页，没问过他
+  // strict：整屏那张的名单里没有别的桌面上的窗口，选定的可能根本不在里头。位置要对得上，浏览器的标题也要对得上，不能拿剩下的那扇顶替
+  static func which(_ ws: [(r: CGRect, title: String, on: Bool)], _ f: CGRect, _ title: String, web: Bool, strict: Bool = false) throws -> Int? {
+    func gap(_ a: CGRect) -> CGFloat { abs(a.minX - f.minX) + abs(a.minY - f.minY) + abs(a.width - f.width) + abs(a.height - f.height) }
+    guard let near = ws.map({ gap($0.r) }).min(), near < (strict ? 8.001 : 60) else { return nil }; var k = ws.indices.filter { gap(ws[$0].r) <= near + 1 }; if k.count == 1, !strict || !web || title.isEmpty || ws[k[0]].title.isEmpty { return k[0] }
+    // 按开头比的，只认对得最长的：“GitHub”也是“GitHub - 某仓库”的开头
+    let same = k.filter { ws[$0].title == title }, some = k.filter { !ws[$0].title.isEmpty && title.hasPrefix(ws[$0].title) }, long = some.map { ws[$0].title.count }.max() ?? 0, head = some.filter { ws[$0].title.count == long }; let named = same.isEmpty ? head : same
+    if strict, web, named.isEmpty { return nil }
+    if !named.isEmpty { k = named }; let on = k.filter { ws[$0].on }; if !on.isEmpty { k = on }
+    if web, k.count > 1 { throw Err("no_window", "这个浏览器有两扇窗口叠在同一个位置，分不清哪扇是选定的，没有截。请机主把其中一扇挪开一点再看") }; return k.first }
   // 窗口在哪儿照窗口清单，鼠标点下去也是照它；截图服务报的会慢一拍，清单里没有的（不在屏上）才用它说的
   static func placed(_ g: (num: Int, r: CGRect), _ list: [(num: Int, r: CGRect)]) -> CGRect { list.first { $0.num == g.num }?.r ?? g.r }
   // 哪几扇窗两边说的位置不一样：左、上、宽、高各差多少，单位 0.1 点。四舍五入都是 0 就算一样；清单里没有的不比
@@ -162,9 +177,8 @@ final class Controller {
     func inside(_ r: CGRect, _ o: CGPoint) -> CGRect { CGRect(x: r.minX - o.x, y: r.minY - o.y, width: r.width, height: r.height) }
     if window {
       guard let h = hand, let w = h.window, let f = axFrame(w) else { throw Err("no_window", "先用 open_app 选定 App") }
-      let title = axStr(w, "AXTitle"), mine = content.windows.filter { $0.owningApplication?.processID == h.pid } // 两个窗口完全重叠时靠标题分
-      func gap(_ s: SCWindow) -> CGFloat { let a = s.frame; return abs(a.minX - f.minX) + abs(a.minY - f.minY) + abs(a.width - f.width) + abs(a.height - f.height) + ((s.title ?? "") == title ? 0 : 1) }
-      guard let s = mine.min(by: { gap($0) < gap($1) }), gap(s) < 60 else { throw Err("no_window", "截不到这个窗口") }
+      let mine = content.windows.filter { $0.owningApplication?.processID == h.pid }
+      guard let k = try Self.which(mine.map { ($0.frame, $0.title ?? "", $0.isOnScreen) }, f, axStr(w, "AXTitle"), web: Safety.isBrowser(h.bundleID)) else { throw Err("no_window", "截不到这个窗口") }; let s = mine[k]
       wins = [Int(s.windowID)]
       // 右键菜单、下拉菜单、气泡是另外的窗口：开着的时候连它们一起截，不然模型看不见，也就点不到。比主窗口还大的不撑大画面
       let list = Hand.onscreen().filter { $0.pid == h.pid }, up = Self.extras(list.map { ($0.num, $0.r, $0.layer) }, main: Int(s.windowID), proper: h.proper), menus = h.bar() == nil ? nil : Set(list.filter { $0.layer == 101 }.map(\.num)) /* 光标在地址栏里：弹出来的只截菜单，候选列表不截 */, pop = mine.filter { $0.isOnScreen && up.contains(Int($0.windowID)) && menus?.contains(Int($0.windowID)) != false }
@@ -182,10 +196,10 @@ final class Controller {
       let ok = content.applications.filter { allowed($0.bundleIdentifier) && !Safety.appDenied(id: $0.bundleIdentifier, name: $0.applicationName) }
       // 浏览器的窗口只放正在操作、网址刚核对过的那一个，别的窗口开着什么网页没人看过。
       // 一定要把放进去的窗口一个个点名：“按 App 放、再写几个例外窗口”那种写法，例外里如果有不该看的 App 的窗口，反而会被放进画面（12-22 实测出过一次）
-      let pids = Set(ok.map(\.processID)), mine = hand.flatMap { h in h.window.flatMap(axFrame).map { (h.pid, $0) } }
+      let pids = Set(ok.map(\.processID)), own = hand.flatMap { h -> CGWindowID? in guard Safety.isBrowser(h.bundleID), let w = h.window, let f = axFrame(w) else { return nil }; let ws = content.windows.filter { $0.owningApplication?.processID == h.pid }; return (try? Self.which(ws.map { ($0.frame, $0.title ?? "", $0.isOnScreen) }, f, axStr(w, "AXTitle"), web: true, strict: true)).flatMap { $0 }.map { ws[$0].windowID } }
       let show = content.windows.filter { w in guard w.frame.intersects(s.bounds), let a = w.owningApplication, pids.contains(a.processID) else { return false }; if !Safety.isBrowser(a.bundleIdentifier) { return true }
-        guard let (p, f) = mine, a.processID == p else { return false }; return abs(w.frame.minX - f.minX) + abs(w.frame.minY - f.minY) + abs(w.frame.width - f.width) + abs(w.frame.height - f.height) <= 8 }
-      guard !show.isEmpty else { throw Err("no_window", "显示器 \(s.id) 上没有允许过的窗口" + (box.flatMap { b in screens.first { $0.id != s.id && $0.bounds.intersects(b) } }.map { "，选定的窗口在显示器 \($0.id)" } ?? "")) }; wins = Set(show.map { Int($0.windowID) })
+        return w.windowID == own }
+      guard !show.isEmpty else { throw Err("no_window", own == nil && hand.map { Safety.isBrowser($0.bundleID) } == true ? "选定的浏览器窗口不在显示器 \(s.id) 当前的桌面上，或者分不清是哪一扇，没有截" : "显示器 \(s.id) 上没有允许过的窗口" + (box.flatMap { b in screens.first { $0.id != s.id && $0.bounds.intersects(b) } }.map { "，选定的窗口在显示器 \($0.id)" } ?? "")) }; wins = Set(show.map { Int($0.windowID) })
       filter = SCContentFilter(display: sd, including: show); cfg.backgroundColor = Self.backdrop; disp = s; area = region?.intersection(s.bounds) ?? s.bounds; cfg.sourceRect = inside(area, s.bounds.origin)
     }
     guard area.width >= 4, area.height >= 4 else { throw Err("bad_region", "区域太小或在画面外") }
@@ -394,7 +408,7 @@ final class Controller {
     case "type", "append": try word("text", maxText, empty: true) // 空字可以，等于清空；没写 text 不行
     case "text": try word("text", maxText)
     case "choose": try word("item", 200)
-    case "key": try word("keys", 40); if (try num(s, "ms") ?? 0) > 0, let c = Safety.combo(s["keys"] as? String ?? ""), !c.mods.isEmpty { throw bad("按住（ms）只能用在单个键上，不能和 ⌘⇧⌥⌃ 一起：按住的那几秒里他打的字全会变成快捷键") }
+    case "key": try word("keys", 40); guard let c = Safety.combo(s["keys"] as? String ?? ""), Keys.code(c.key) != nil else { throw bad("不认识按键 \(short(s["keys"] as? String ?? ""))") }; if (try num(s, "ms") ?? 0) > 0, !c.mods.isEmpty { throw bad("按住（ms）只能用在单个键上，不能和 ⌘⇧⌥⌃ 一起：按住的那几秒里他打的字全会变成快捷键") }
     case "window": try word("title", 500); if !last { throw bad("window 要放在最后一步，换完窗口要重新看") }
     case "menu": guard let p = s["path"] as? [String], (1...6).contains(p.count), p.allSatisfy({ !$0.isEmpty && $0.count <= 200 }) else { throw bad("menu 的 path 要是 1 到 6 个菜单名") }
     case "drag": try word("label", 200); guard let p = s["path"] as? [[Any]], (2...400).contains(p.count), p.allSatisfy({ (2...3).contains($0.count) && $0.allSatisfy { number($0) != nil } }) else { throw bad("drag 的 path 要是 2 到 400 个 [x, y]，或者 [x, y, 到了以后按着停几毫秒]") }

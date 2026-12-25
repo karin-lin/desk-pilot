@@ -139,7 +139,7 @@ func homing(_ drag: Case) async {
 }
 final class Box2 { var v = 0 }
 // 整件任务：假模型，真的 Agent.run
-final class Script: Thinker { let f: (Int, String, World) async -> String; let w: World; private let l = NSLock(); private var n_ = 0, asked_: [String] = []; var asked: [String] { l.withLock { asked_ } }
+final class Script: Thinker { let f: (Int, String, World) async -> String; let w: World; private let l = NSLock(); private var n_ = 0, asked_: [String] = []; var asked: [String] { l.withLock { asked_ } }; func wipe() { l.withLock { asked_ = [] } }
   init(_ w: World, _ f: @escaping (Int, String, World) async -> String) { self.w = w; self.f = f }; func abandon() {}; func close() {}; private var births = 0; func born() { l.withLock { births += 1 } }; var sessions: Int { l.withLock { births } }
   func ask(_ t: String, image: Data?) async throws -> String { "" }
   func ask(_ t: String, image: Data?, piece: @escaping (String?) -> Void) async throws -> String { let n: Int = l.withLock { n_ += 1; asked_.append(t); return n_ }; let s = await f(n, t, w); piece(s); return s } }

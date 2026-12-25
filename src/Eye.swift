@@ -32,15 +32,16 @@ enum Eye {
     #endif
     guard Perm.screen else { throw Fail("还没有“屏幕录制”权限，看不了图", "no_screen_permission") }
     let deadline = mono() + 6000, stopped = h.stopped, revised = h.captureInvalidation()
-    var was: [Int] = []; for k in 0..<3 { guard let w = h.window, let f = axFrame(w) else { throw Fail("没有可以看的窗口", "no_window") }
+    var was: [Int] = []; for turn in 0..<3 { guard let w = h.window, let f = axFrame(w) else { throw Fail("没有可以看的窗口", "no_window") }
     let title = axStr(w, "AXTitle"), c = try await bounded(until: deadline, stopped: stopped, revised: revised) {
       try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
     }
-    func gap(_ s: SCWindow) -> CGFloat { let a = s.frame; return abs(a.minX - f.minX) + abs(a.minY - f.minY) + abs(a.width - f.width) + abs(a.height - f.height) + ((s.title ?? "") == title ? 0 : 1) } // 两个窗口完全重叠时靠标题分
-    guard let sw = c.windows.filter({ $0.owningApplication?.processID == h.pid }).min(by: { gap($0) < gap($1) }), gap(sw) < 60 else { throw Fail("截不到这个窗口", "no_window") }
+    let mine = c.windows.filter { $0.owningApplication?.processID == h.pid }, k: Int? // 认窗口和给 Claude Code 截图用同一套：叠着的浏览器窗口分不清就不截
+    do { k = try Controller.which(mine.map { ($0.frame, $0.title ?? "", $0.isOnScreen) }, f, title, web: Safety.isBrowser(h.bundleID)) } catch let e as Err { throw Fail(e.msg, e.code) }
+    guard let k else { throw Fail("截不到这个窗口", "no_window") }; let sw = mine[k]
     if let expectedWindow, expectedWindow != sw.windowID { throw Fail("观察窗口已切换", "stale_frame") }
     let r = Controller.placed((Int(sw.windowID), sw.frame), Hand.onscreen().map { ($0.num, $0.r) }), d = Controller.astray(sw.frame, r) // 范围照窗口清单写，截图服务报的会慢一拍（见 Controller.capture）
-    if k < 2, !d.isEmpty, d != was { was = d; try await Task.sleep(nanoseconds: 100_000_000); if h.stopped() { throw CancellationError() }; continue } // 两边对不上，多半是刚弹出来还在动：等一下再截，最多两回；连着两回差得一样就不等了
+    if turn < 2, !d.isEmpty, d != was { was = d; try await Task.sleep(nanoseconds: 100_000_000); if h.stopped() { throw CancellationError() }; continue } // 两边对不上，多半是刚弹出来还在动：等一下再截，最多两回；连着两回差得一样就不等了
     let f2 = SCContentFilter(desktopIndependentWindow: sw), cfg = plan(r.size, scale: Double(f2.pointPixelScale), maxSide: Double(maxSide)); cfg.ignoreShadowsSingleWindow = true; if Safety.isBrowser(h.bundleID) { cfg.includeChildWindows = false } // 系统默认连弹出来的子窗口一起截，候选列表就是
     let veil = h.veil(), raw = try await bounded(until: deadline, stopped: stopped, revised: revised) {
       try await SCScreenshotManager.captureImage(contentFilter: f2, configuration: cfg)

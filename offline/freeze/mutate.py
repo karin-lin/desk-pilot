@@ -9,7 +9,7 @@ H=os.path.dirname(os.path.realpath(__file__)); V=os.path.realpath(H+'/../..'); S
 F=['-swift-version','5','-target','arm64-apple-macos26.0','-module-cache-path',OUT+'/mc','-Onone']; M=json.load(open(H+'/mutants.json',encoding='utf-8'))
 if os.path.exists(SRC+'/Recheck.swift'): M+=json.load(open(H+'/mutants-画面.json',encoding='utf-8')) # 第七层的
 NEXT=os.path.exists(SRC+'/Reflex.swift')
-if NEXT: M+=json.load(open(H+'/mutants-合并.json',encoding='utf-8')) # “停，往回一点，点第二个”、本机快速通道、翻页
+if NEXT: M+=json.load(open(H+'/mutants-合并.json',encoding='utf-8'))+json.load(open(H+'/mutants-稳定.json',encoding='utf-8')) # “停，往回一点，点第二个”、本机快速通道、翻页
 KNOWN={m['name']:m['why'] for m in M if m.get('why')} # 早查明抓不到、或者表现就是空转的，写着原因
 def run(c,to=150):
     try: return subprocess.run(c,capture_output=True,text=True,errors='replace',timeout=to)
@@ -20,7 +20,7 @@ def build(d,kind):
     if kind=='live': r=sw('-D','LIVE_TURN_TEST',d+'/LiveTurn.swift',LIVE+'/main.swift')
     elif kind=='logic': py('slice.py',b,o+'/agent.swift'); r=sw('-D','WATCH_TEST','-parse-as-library',*[f'{b}/{x}.swift' for x in('Voice','Utterance','CaptureStamp','Stream','Live','Recheck') if os.path.exists(f'{b}/{x}.swift')],o+'/agent.swift',H+'/stub.swift',H+'/logic.swift')
     elif kind=='world': py('copy.py',b,o+'/src'); r=sw('-D','TESTING','-wmo','-parse-as-library',*al(o+'/src'),*[f'{H}/{x}.swift' for x in('fake','world','extra')])
-    else: py('prep.py',b,o+'/src'); r=sw('-D','TESTING','-wmo','-parse-as-library',*al(o+'/src'),H+'/panel.swift',H+'/sweep.swift',H+('/vision.swift' if os.path.exists(b+'/Recheck.swift') else '/novision.swift'),*[H+'/'+x for x in(('follow.swift','page.swift','target.swift') if NEXT else('nofollow.swift',))])
+    else: py('prep.py',b,o+'/src'); r=sw('-D','TESTING','-wmo','-parse-as-library',*al(o+'/src'),H+'/panel.swift',H+'/sweep.swift',H+('/vision.swift' if os.path.exists(b+'/Recheck.swift') else '/novision.swift'),*[H+'/'+x for x in(('follow.swift','page.swift','target.swift','soak.swift','steady.swift') if NEXT else('nofollow.swift',))])
     return r is not None and r.returncode==0
 def cage(d,kind,n,*a): return ['bash',H+'/cage.sh',f'{d}/{kind}/t',n,*[x.replace('@',f'{os.path.realpath(d)}/{kind}/run/{n}/run') for x in a]]
 def shots(d,test): # 一种测试要起哪几个进程
@@ -29,6 +29,7 @@ def shots(d,test): # 一种测试要起哪几个进程
     if test=='接线': return 'panel',[cage(d,'panel',f'p{i}','@','panel',str(i),'8') for i in range(8)]
     if test=='画面': return 'panel',[cage(d,'panel',f'v{i}','@','vision',str(i),'8') for i in range(8)]
     if test in('后半句','快速','翻页'): return 'panel',[cage(d,'panel',f'{test}{i}','@',{'后半句':'follow','快速':'reflex','翻页':'page'}[test],str(i),'8') for i in range(8)]
+    if test=='稳': return 'panel',[cage(d,'panel',f'稳{i}','@','steady',str(i),'6') for i in range(6)]
     if test=='单项': return 'world',[cage(d,'world','x','@','extra','all')]
     if test=='状态机': return 'live',[cage(d,'live','l','4000','9')]
     return 'world',[cage(d,'world',f'g{e}','@','each',test,e,'0','1') for e in('noise','words')]

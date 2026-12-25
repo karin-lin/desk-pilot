@@ -24,7 +24,7 @@ if let t = opt("--task") { // 命令行测试：只有 --allow 列出的 App 会
   RunLoop.main.run()
 }
 #endif
-let app = NSApplication.shared; MainActor.assumeIsolated { Keys.watch() }
+let app = NSApplication.shared; MainActor.assumeIsolated { Keys.watch() }; Hand.brisk()
 Controller.labOnly = a.contains("--lab-only"); Controller.only = Controller.onlyList(a)
 #if TESTING
 Safety.labStrict = a.contains("--strict"); Perm.fakeNoAX = a.contains("--fake-no-ax"); Perm.fakeNoScreen = a.contains("--fake-no-screen")

@@ -3,7 +3,11 @@ import AppKit
 
 enum Apps {
   struct Entry { let names: [String]; let url: URL }
-  static let index: [Entry] = {
+  // 名单扫一次就记着；找不到的时候隔十秒以上重扫一遍：小窗一开好几天，中间新装的 App 也要认得
+  private static let l = NSLock(); private static var held: [Entry] = [], at = -1e18
+  static func list(over age: Double = .infinity) -> [Entry] { l.withLock { if held.isEmpty || mono() - at > age { held = scan(); at = mono() }; return held } }
+  static var index: [Entry] { list() }
+  private static func scan() -> [Entry] {
     var out: [Entry] = []; let fm = FileManager.default
     for d in ["/Applications", "/System/Applications", "/System/Applications/Utilities", "\(NSHomeDirectory())/Applications", "/System/Library/CoreServices/Finder.app"] {
       let items = d.hasSuffix(".app") ? [d] : ((try? fm.contentsOfDirectory(atPath: d)) ?? []).filter { $0.hasSuffix(".app") }.map { "\(d)/\($0)" }
@@ -11,9 +15,10 @@ enum Apps {
         var n = [base, fm.displayName(atPath: p).replacingOccurrences(of: ".app", with: "")]
         if base == "Finder" { n += ["访达"] }; if base == "Google Chrome" { n += ["Chrome", "谷歌浏览器"] }; if base == "TextEdit" { n += ["文本编辑"] }; if base == "WeChat" { n += ["微信"] }
         out.append(Entry(names: Array(Set(n)), url: u)) } }
-    return out }()
+    return out }
   static func find(_ name: String) -> URL? { let n = name.lowercased().replacingOccurrences(of: ".app", with: "")
-    return index.first { $0.names.contains { $0.lowercased() == n } }?.url ?? index.first { $0.names.contains { $0.lowercased().contains(n) } }?.url }
+    func same(_ x: [Entry]) -> URL? { x.first { $0.names.contains { $0.lowercased() == n } }?.url }; if let u = same(index) { return u }
+    let x = list(over: 10_000); return same(x) ?? x.first { $0.names.contains { $0.lowercased().contains(n) } }?.url }
   // 任务里直接点名了 App，就先切过去，省一轮模型来回
   static func mentioned(in task: String) -> URL? { let t = task.lowercased()
     return index.flatMap { e in e.names.map { ($0.lowercased(), e.url) } }.filter { n, _ in n.count >= 2 && (n.allSatisfy(\.isASCII) ? t.range(of: "(?<![a-z])\(NSRegularExpression.escapedPattern(for: n))(?![a-z])", options: .regularExpression) != nil : t.contains(n)) }.max { $0.0.count < $1.0.count }?.1 }
@@ -38,7 +43,7 @@ enum Store {
   static var talk: Bool { get { d.bool(forKey: "talk") } set { d.set(newValue, forKey: "talk") } } // 连续对话，默认关
 }
 
-struct Outcome { let ok: Bool; let say: String; let seconds: Double; let rounds: Int; var cut = false /* 人叫停的，不算没做成 */; var run = "" /* 运行记录文件名 */ }
+struct Outcome { let ok: Bool; let say: String; let seconds: Double; let rounds: Int; var cut = false /* 人叫停的，不算没做成 */; var run = "" /* 运行记录文件名 */; var told = false /* 答案已经先给他看了，后面只是送他回原来的窗口 */ }
 
 final class Agent {
   var status: (String) -> Void = { _ in }
@@ -179,7 +184,7 @@ final class Agent {
   // 写过一下、对方说成了却没看到变：这一步要是就此停下，得照实说可能迟到，不能报成没做
   private func tardy() { if let d = hand?.did, d.late, d.effect == "none" { d.doubt("the earlier write may still arrive") } }
   // 交任务的那一刻就清状态。放到 run 里才清的话，刚交上去就喊停会被一起清掉，停不住
-  func arm(timing: UtteranceTiming? = nil) { lock.withLock { latestSpeech = timing; _stop = false; _pause = false; pendingVoice = false; words = []; _on = true; armed = true; story = nil }; anew() }
+  func arm(timing: UtteranceTiming? = nil) { lock.withLock { latestSpeech = timing; _stop = false; _pause = false; pendingVoice = false; words = []; _on = true; armed = true; story = nil; given = false }; anew() }
   private func anew() { try? reins.begin(nil, anew: true) } // 新的一轮：停的牌子摘掉，缰绳那边「他停在小窗上」的记号也清掉，小窗自己另记着（parked），不然要等两回
   // 被喊停的那一件：他要做什么、做到哪、开口前后看见的样子。只在内存里，给紧接着的下一件当前情，用一回就丢
   struct Before { let task: String; var steps: [String], at: Double, seen: SceneFeed.Kept?, since: [String] = [] /* 停下以后本机又替他做的小动作 */
@@ -188,22 +193,34 @@ final class Agent {
         " The new words above may refer to it (\"back a little\", \"the second one\"). Plan from the current window. Do not resume, repeat or finish that task unless the new words ask for it." } }
   private var story: (task: String, steps: [String])?, before: Before?, _halts = 0
   private var talk = (spoke: false, asks: false) // 上一件是不是 Claude 收的场、有没有在等他回答
+  private var given = false // 事情做完了、答案给了，只在等着送他回去。留到下一件开工才清：说一声停会从两处各来一遍
   func overrule() { lock.withLock { _halts &+= 1 } } // 没有任务可停的时候按的停：还没开工的后半句也不办了
   var halts: Int { lock.withLock { _halts } } // 被喊停、按停过几回。后半句接着办以前，再按过就不算
   private func note(_ d: String, _ s: [String: Any], _ how: String = "") { let n = (s["pages"] as? NSNumber).map { " \($0) page(s)" } ?? ""; lock.withLock { let x = d + (s["do"] as? String == "scroll" ? n : "") + how; story?.steps.append(x); if _stop, before?.task == story?.task { before?.steps.append(x) } /* 喊停的时候正做着的这一步：前情已经记过了，补上 */ } }
-  // heard：喊停那句是什么时候开口的。按钮、快捷键停的没有
-  func stop(heard onset: Double? = nil) {
+  // heard：喊停那句是什么时候开口的。按钮、快捷键停的没有。said：是说话喊的停
+  func stop(heard onset: Double? = nil, said: Bool = false) {
     let now = lock.withLock { () -> (task: String, steps: [String])? in _halts &+= 1; let was = _stop; _stop = true; pendingVoice = false; return _on && !was ? story : nil }
     if let now { let seen = onset.flatMap { sight.keep($0) }; lock.withLock { before = Before(task: now.task, steps: story?.task == now.task ? story!.steps : now.steps, at: mono(), seen: seen) } }
-    sight.stop(); notifyDirection(); reins.halt("stopped", stop: true); Front.shared.wanted(); grants.clear(); detachBrain()?.abandon() }
+    let hush = said && lock.withLock { given } // 嫌它念得久，说了声“停”：事情早做完了，不用连会话和许可一起收走。点停、按 Esc 照旧全收
+    sight.stop(); notifyDirection(); reins.halt("stopped", stop: true); Front.shared.wanted(); if !hush { grants.clear(); detachBrain()?.abandon() } }
   func pause() { lock.withLock { revision &+= 1; _pause = true }; sight.stop(); notifyDirection() }
   func resume() { lock.withLock { _pause = false }; notifyDirection() }
-  func reset() { sight.stop(); detachBrain()?.close(); lock.withLock { before = nil }; hand = nil; once = []; grants.clear(); seen = false; toldMenus = []; talk = (false, false) }
+  var onHold: Bool { lock.withLock { _pause } }
+  func reset() { sight.stop(); detachBrain()?.close(); lock.withLock { before = nil }; load = 0; past = []; hand = nil; once = []; grants.clear(); seen = false; toldMenus = []; talk = (false, false) }
+  // 会话里大约攒了多少（按 token 估）。不关小窗就一直是同一个会话：越攒越慢、越费额度，最后装不下，每件都失败。攒够了，趁两件之间换一个新的，把最近几件的结论带过去
+  private var load = 0, past: [(task: String, how: String)] = []; static var full = 90_000
+  // 半路停下的也记，写明没做完：不记的话，他过一会儿说“再试一次”，会指到更早那件做完了的上去
+  private func remember(_ task: String, _ o: Outcome) { let t = String(task.prefix(120)); past.append((t, "\"\(t)\" -> \(o.cut ? "stopped partway, not finished" : o.ok ? "done" : "not done"): \(o.say.prefix(200))")); past = past.suffix(5) }
+  private func swapIfFull() { guard load > Self.full, !talk.asks, !stopped else { return }; detachBrain()?.close(); load = 0; warm() }
+  // 换过会话（攒满了、断了、报错了）：前面几件照实说一遍，他说“再试一次”“接着做”才接得上
+  // told：前情里已经细说过的那件，不再说第二遍
+  private func recap(_ told: String?) -> String { var past = past; if let told, let i = past.lastIndex(where: { $0.task == String(told.prefix(120)) }) { past.remove(at: i) }; return past.isEmpty ? "" : "\n\nFor reference only, earlier tasks in this window and how each ended, oldest first. Do not redo any of them unless the owner asks for it now: " + past.map(\.how).joined(separator: " | ") }
   func warm() {
+    if !running, let b = brain, b.over { lock.withLock { if modelSession === b { modelSession = nil } }; b.close() } // 闲着的时候那头自己断了：现在就换，不等下一件撞上去才知道
     guard brain == nil, let fresh = try? Self.think(Store.model, Self.system) else { return }
     let installed = lock.withLock { () -> Bool in
       guard modelSession == nil, !(_stop && _on) else { return false }
-      tail = nil; seen = false; toldMenus = []; modelSession = fresh; return true
+      tail = nil; seen = false; toldMenus = []; load = 0; modelSession = fresh; return true
     }
     if !installed { fresh.close() }
   } // 新会话没见过菜单，要重新告诉它
@@ -361,7 +378,7 @@ final class Agent {
     let id = Bundle(url: url)?.bundleIdentifier ?? "", name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     try await allow(id, name); try checkInput()
     let cfg = NSWorkspace.OpenConfiguration(); cfg.activates = false; cfg.addsToRecentItems = false
-    let r: NSRunningApplication
+    let r: NSRunningApplication, b4 = Hand.frontmost ?? 0, t0 = mono(), his = b4 > 0 ? Home.window(b4) : nil
     if let link { let ps = NSRunningApplication.runningApplications(withBundleIdentifier: id).map(\.processIdentifier); r = try await openOnce(ready: { try self.gently(ps); try self.checkInput() }) { try await NSWorkspace.shared.open([link], withApplicationAt: url, configuration: cfg) } }
     else if let x = NSRunningApplication.runningApplications(withBundleIdentifier: id).first, !x.isTerminated { r = x; if Hand(x).window == nil { _ = try await openOnce { try await NSWorkspace.shared.openApplication(at: url, configuration: cfg) } } }
     else { r = try await openOnce { try await NSWorkspace.shared.openApplication(at: url, configuration: cfg) } }
@@ -373,6 +390,8 @@ final class Agent {
       if changedPlan { break }
       try await direction.waitForChange(since: stamp, timeoutMS: 60)
     }
+    // 有的 App 一打开就自己跳到最前面：也算我们把他带走的，做完照样送回
+    if let h = hand, b4 != h.pid, Hand.frontmost == h.pid, !Front.shared.led(to: h.pid, from: b4, since: t0, reins) /* 等不及自己点开的不算 */ { Home.shared.leaving(b4, his, to: h.pid) { [reins] in reins.touched($0.over, since: $0.at, owner: Hand.owners($0.over)) } }
   }
 
   // 屏幕锁着时，系统拿“应用本身”冒充窗口，它的子元素里又有它自己，照着往下读没完没了，最后整个程序崩掉（2026-12-22 实测）。
@@ -460,7 +479,7 @@ final class Agent {
     switch op {
     case "press", "double":
       if op == "press" { try await h.press(n) } else { try await h.double(n) }; return ("\(op == "press" ? "点" : "打开") \(short)", false)
-    case "type", "append": let t = s["text"] as? String ?? ""; try await h.type(n, t, append: op == "append"); return ("输入「\(t.prefix(24))\(t.count > 24 ? "…" : "")」", false)
+    case "type", "append": guard let t = s["text"] as? String else { throw Fail("没写要打什么（text），没有动那个框") } /* 漏写了不能当成要清空 */; try await h.type(n, t, append: op == "append"); return ("输入「\(t.prefix(24))\(t.count > 24 ? "…" : "")」", false)
     case "choose": let i = s["item"] as? String ?? ""; try await h.choose(n, i); return ("选 \(i)", false)
     default: throw Fail("不认识的动作 \(op)") }
   }
@@ -629,25 +648,26 @@ final class Agent {
 
   // follow：这件就是喊停那句的后半句。前情照给，开口时的画面也只给它；别的任务要是紧接着喊停来的，只给文字前情
   func run(_ task: String, front: NSRunningApplication?, follow: Bool = false) async -> Outcome {
-    Home.shared.forget(); wants = Self.cue(task) ?? (follow ? wants : Self.seeing(task)); put = 0; tries = 0 // 后半句没提放哪儿，就照前半句的
-    let o = await work(task, front: front, follow: follow); if o.cut { Home.shared.forget() } else { sendBack() }; return o }
+    if !follow { Home.shared.forget() } /* 后半句还是在问答案的：前半句把他从哪儿带走的，还记着 */; let stay = follow && Self.seeing(task) /* “往回一点”这种是要在这扇窗里看，做完别把他送走 */; lock.withLock { given = false }; wants = Self.cue(task) ?? (follow ? wants : Self.seeing(task)); put = 0; tries = 0 // 后半句没提放哪儿，就照前半句的
+    var o = await work(task, front: front, follow: follow); remember(task, o); if stay { Home.shared.forget() }; if !o.cut { if !wants, Home.shared.way != nil { o.told = true; lock.withLock { given = true }; answered(o) } /* 等他停手可能要好几秒，答案先给他 */; sendBack(); swapIfFull() } /* 半路停下的不换：他接着说“现在可以了”，还得知道做到哪儿 */; return o }
+  var answered: (Outcome) -> Void = { _ in }
   private func work(_ task: String, front: NSRunningApplication?, follow: Bool) async -> Outcome {
     let prior: Before? = lock.withLock { defer { before = nil; story = (task, []) }; return before.flatMap { follow || mono() - $0.at < 15_000 ? $0 : nil } }
     let t0 = Date(); var rounds = 0, gone = 0.0, asked = false /* 问过 Claude 没有 */; let heard = talk; talk = (false, false); lock.withLock { if !armed { latestSpeech = nil; _stop = false; _pause = false; pendingVoice = false; words = [] }; armed = false; _on = true }; if !stopped { anew() }; shot = nil
     hushed = 0; worn = nil; defer { lock.withLock { _on = false; pendingVoice = false } }
     let trace = Trace(task); traced(trace.name)
-    func end(_ ok: Bool, _ say: String, cut: Bool = false, code: String? = nil) -> Outcome { if !cut { talk = (asked, asked && (!ok || Reflex.asks(say))) }; let o = Outcome(ok: ok, say: say, seconds: Date().timeIntervalSince(t0) - gone, rounds: rounds, cut: cut, run: trace.name); trace.add(["end": ok ? "done" : cut ? "stopped" : "failed", "code": ok ? "" : code ?? Trace.code(say), "ms": Int(o.seconds * 1000), "rounds": rounds, "chars": say.count]); trace.save(); return o }
+    func end(_ ok: Bool, _ said: String, cut: Bool = false, code: String? = nil) -> Outcome { var say = said; if ok, wants, !Hand.backgroundOnly, let h = hand, h.pid != put, Hand.frontmost != h.pid { say += "（\(h.name) 还在后面，没能放到最前面）" }; if !cut { talk = (asked, asked && (!ok || Reflex.asks(say))) }; let o = Outcome(ok: ok, say: say, seconds: Date().timeIntervalSince(t0) - gone, rounds: rounds, cut: cut, run: trace.name); trace.add(["end": ok ? "done" : cut ? "stopped" : "failed", "code": ok ? "" : code ?? Trace.code(say), "ms": Int(o.seconds * 1000), "rounds": rounds, "chars": say.count]); trace.save(); return o }
     do {
       guard Perm.ax else { return end(false, "还没有“辅助功能”权限，我动不了。") }
       if Latch.on { return end(false, "Claude Code 那边按了停止，在小窗里点“继续”才恢复。", code: "latched") }
       if stopped { throw CancellationError() }
       guard turn.take() else { return end(false, turn.why) }; defer { turn.drop() }
-      warm(); guard brain != nil else { return end(false, "启动不了 Claude 命令行（\(Brain.path)）。") }
+      if let b = brain, b.over { detachBrain()?.close() }; warm(); guard brain != nil else { return end(false, "启动不了 Claude 命令行（\(Brain.path)）。") }
       if let u = Apps.mentioned(in: task) { status("打开 App…")
         do { try await use(u) } catch let e as Fail where e.code == "owner_busy" { shot = nil } }
       else if hand == nil, let f = front, let id = f.bundleIdentifier, Safety.labIDs.contains(id) || Store.apps[id] != nil || once.contains(id), !Safety.appDenied(id: id, name: f.localizedName ?? "") { attach(f) }
       let freshSession = !seen, toldBefore = toldMenus
-      var msg = (seen ? "New task from the owner: " : "Task from the owner: ") + task + (freshSession ? prior.map { "\n\n" + $0.words } ?? "" : ""); seen = true
+      var msg = (seen ? "New task from the owner: " : "Task from the owner: ") + task + (freshSession ? prior.map { "\n\n" + $0.words } ?? "" : "") + (freshSession ? recap(prior?.task) : ""); seen = true
       // 一听就懂的小动作本机直接做，Claude 一句没问过，会话就还当没用过
       // 可上一件是 Claude 收的场，“第二个”多半指它刚说的那几样；它在等他回答，说什么都是答它：都交给它
       var quick = Reflex(task), turning = Reflex.turns(task); if let q = quick, heard.asks || heard.spoke && q.picks { quick = nil }
@@ -696,9 +716,9 @@ final class Agent {
           look = look || shot != nil; shot = nil; words2 = []
           continue
         }
-        if let c = w.compactMap(Self.cue).last { if c != wants { put = 0; tries = 0 }; wants = c; do { try present() } catch { lock.withLock { words.insert(contentsOf: w, at: 0) }; throw error } }
+        if let c = w.compactMap(Self.cue).last { if c || c != wants { put = 0; tries = 0 } /* 又说了一遍“给我看看”：多半是他切走了，再拿上来 */; wants = c; do { try present() } catch { lock.withLock { words.insert(contentsOf: w, at: 0) }; throw error } }
         if !w.isEmpty { turning = turning || w.contains(where: Reflex.turns); last = ""; repeats = 0; bad = 0; barred = 0; msg += "\n\nThe owner just said: " + w.joined(separator: " / ") + "\nWhere this differs from the earlier task, follow these new words; everything else in the earlier task still has to be done." }
-        if !w.isEmpty { plan = nil }; if plan == nil { quick = nil } // 问过 Claude 的，后面就都归 Claude：本机不半路插手
+        if !w.isEmpty { plan = nil }; if plan == nil { quick = nil; load += msg.utf8.count / 3 + (img == nil ? 0 : 1600) } // 问过 Claude 的，后面就都归 Claude：本机不半路插手
         rounds += 1; if plan == nil { asked = true; status(w.isEmpty ? "想…" : "按新要求重新想…") }
         guard let b = brain else {
           lock.withLock { words.insert(contentsOf:w,at:0) }
@@ -774,6 +794,7 @@ final class Agent {
           await heardOut(); while pausing, !stopped { gone += try await hold(); await heardOut() }; gone += hushed; hushed = 0
           if stopped { throw CancellationError() }
           if hasWords || pausing { msg = plan == nil ? "" : initialRequest; continue }
+          if done, j["ok"] as? Bool ?? true, !reins.using { try present() } /* 他正用着就不为这个再等一回 */
           return end(done && (j["ok"] as? Bool ?? true), say.isEmpty ? (done ? "做完了。" : "没有可做的动作。") : say, code: "model_gave_up") }
         // 一页一页往下找：每次回的话可以一字不差，可清单一直在变，不算原地打转
         let rolling = !steps.isEmpty && steps.allSatisfy { $0["do"] as? String == "scroll" } && listed != lastListed
@@ -803,7 +824,7 @@ final class Agent {
       }
       return end(false, "试了 \(rounds) 轮还没做完，我先停下。", code: "too_long")
     } catch is CancellationError { owned(); if !lock.withLock({ _stop }), Latch.on { return end(false, "Claude Code 那边按了停止，这件事也停下了。在小窗里点“继续”以后再叫我。", cut: true, code: "latched") }; return end(false, "已停下。", cut: true, code: "stopped") }
-    catch let e as Fail { if e.code == "open_unconfirmed" { return end(false, e.msg, cut: true, code: e.code) }; if e.msg.contains("会话断") || e.msg.contains("60 秒") { detachBrain()?.close() }; return end(false, e.msg, code: e.code == "failed" ? nil : e.code) }
+    catch let e as Fail { if e.code == "open_unconfirmed" { return end(false, e.msg, cut: true, code: e.code) }; if e.msg.contains("会话断") || e.msg.contains("60 秒") || e.code == "claude_error" /* 它自己报错收场的：这个会话多半已经坏了，留着后面每件都一样失败 */ { detachBrain()?.close() }; return end(false, e.msg, code: e.code == "failed" ? nil : e.code) }
     catch { return end(false, "出错了：\(error.localizedDescription)", code: "error") }
   }
 }
@@ -820,16 +841,16 @@ final class Trace {
     #endif
     return home(fixed: getenv("CFFIXED_USER_HOME").map { String(cString: $0) }, testing: test).appendingPathComponent("Library/Application Support/DeskPilot/runs") }()
   static var out = dir // 测试时换到临时目录。dir 本身不能换：全机那把锁也放在它旁边
-  let name: String; private var file: FileHandle?
+  let name: String; private let l = NSLock(); private var file: FileHandle? // 画面复核在别的线程上也往里记
   init(_ t: String) {
     let f = DateFormatter(), fm = FileManager.default; f.dateFormat = "yyyyMMdd-HHmmss-SSS"; name = f.string(from: Date()) + ".jsonl"
     try? fm.createDirectory(at: Self.out, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     let p = Self.out.appendingPathComponent(name).path; fm.createFile(atPath: p, contents: nil, attributes: [.posixPermissions: 0o600]); file = FileHandle(forWritingAtPath: p)
     add(["chars": t.count, "model": Store.model, "at": ISO8601DateFormatter().string(from: Date())])
   }
-  func add(_ r: [String: Any]) { if let d = try? JSONSerialization.data(withJSONObject: r) { try? file?.write(contentsOf: d + Data([10])) } }
+  func add(_ r: [String: Any]) { if let d = try? JSONSerialization.data(withJSONObject: r) { l.withLock { try? file?.write(contentsOf: d + Data([10])) } } }
   func save() {
-    try? file?.close(); file = nil; let fm = FileManager.default
+    l.withLock { try? file?.close(); file = nil }; let fm = FileManager.default
     let all = ((try? fm.contentsOfDirectory(atPath: Self.out.path)) ?? []).filter { $0.hasSuffix(".jsonl") }.sorted()
     for old in all.dropLast(50) { try? fm.removeItem(at: Self.out.appendingPathComponent(old)) }
   }

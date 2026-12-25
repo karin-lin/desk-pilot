@@ -3,11 +3,15 @@
 import AppKit
 
 final class Front { static let shared = Front()
-  private let l = NSLock(); private var pid: pid_t = 0, last: pid_t = 0, cur: pid_t = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0, until = 0.0, left = 0, hisAt = -1e9
+  private let l = NSLock(); private var pid: pid_t = 0, last: pid_t = 0, cur: pid_t = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0, until = 0.0, left = 0, hisAt = -1e9, byHim = -1e9 /* 换到 cur 要是他自己换的：他那一下是什么时候 */, trail: [(t: Double, pid: pid_t)] = [] /* 最近谁到过最前面 */
   private init() { NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: nil) { [weak self] n in
     if let self, let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { self.came(a.processIdentifier, his: self.l.withLock { mono() - self.hisAt < 600 } || Self.his) } } }
   var current: pid_t { l.withLock { cur } } // 此刻最前面是谁：听切换通知记着的，监听线程上也能问
   func hinted() { l.withLock { hisAt = mono() } } // 监听听到他点了、按了 ⌘ 组合键或回车：紧跟着的切换算他自己切的
+  // 从 t 起等 p 打开，它跑到最前面了：是不是他自己切过去的，或者他已经不在原来那扇窗里了。一直在原来那扇窗里忙他的（打字、回车、点两下），不算；t 以前点的（比如刚答完“这次允许”）也不算
+  // 算的：系统通知来的时候认出来的；等的时候点过 Dock；人在第三个 App 里，哪怕只是切过去看（看完又回来了的不算）；它跳出来以后，他已经点进它里头。问不出他点的是谁，也算：宁可不送，不把他拽走
+  func led(to p: pid_t, from b4: pid_t, since t: Double, _ reins: Reins) -> Bool { let (his, away, back, up) = l.withLock { (cur == p ? byHim >= t : hisAt >= t && mono() - hisAt < 600 /* 通知还没到 */, trail.last { $0.t > t && ![p, getpid()].contains($0.pid) }.map { $0.pid != b4 } ?? false, trail.last { $0.pid == b4 && $0.t > t }?.t ?? t /* 回到原来那扇窗以后才算 */, trail.last { $0.pid == p && $0.t > t }?.t) }
+    return his || away || reins.strayed(from: b4, to: p, since: back, owner: Hand.owners(0)) || up.map { reins.clicked(p, since: $0, press: true, owner: Hand.owners(0)) } ?? false }
   // 刚要在后台动它：接下来一秒半里它自己跑到最前面，不算他要的。它本来就在最前面，就没什么可还的
   func quietly(_ p: pid_t, now: pid_t? = NSWorkspace.shared.frontmostApplication?.processIdentifier) { l.withLock { pid = p; last = now ?? 0; until = last == 0 || last == p ? 0 : mono() + 1500; left = 3 } }
   // 自己要把它拿到最前面（动真鼠标真键盘）：这回不还
@@ -17,7 +21,7 @@ final class Front { static let shared = Front()
   var put: (pid_t) -> Void = { AXUIElementSetAttributeValue(AXUIElementCreateApplication($0), "AXFrontmost" as CFString, kCFBooleanTrue) }
   // 最多还三次：两边抢来抢去的话，让给那个 App
   // 来的是别的 App：以后要还，就还给它，也就是“目标跳出来之前谁在最前面”。他自己切到我们动的那个：是他要的，不还了
-  func came(_ p: pid_t, his: Bool) { Home.shared.came(p); let back: pid_t? = l.withLock { cur = p; guard mono() < until else { return nil }; if p != pid { last = p; return nil }; if his { until = 0; return nil }; guard left > 0 else { return nil }; left -= 1; return last }; if let back { put(back) } }
+  func came(_ p: pid_t, his: Bool) { Home.shared.came(p); let back: pid_t? = l.withLock { cur = p; byHim = !his ? -1e9 : mono() - hisAt < 600 ? hisAt : mono(); trail.append((mono(), p)); if trail.count > 32 { trail.removeFirst() }; guard mono() < until else { return nil }; if p != pid { last = p; return nil }; if his { until = 0; return nil }; guard left > 0 else { return nil }; left -= 1; return last }; if let back { put(back) } }
 }
 
 // 做完把他送回原来的窗口（12-24 机主定：App 浮上来是正常的，查到答案就回去做他的下一步）。

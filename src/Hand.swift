@@ -52,6 +52,8 @@ final class Hand {
   func pretendShown(_ n: Set<Int>) { shown = Panes(nums: n, all: Self.desk.map { d in n.union(d.wins.filter { $0.pid == pid }.map(\.num)) }) } // 自检用：读清单的时候有哪几扇窗。菜单按这一刻假桌面上有的算
   #endif
 
+  // 问界面最多等 1.5 秒。要设在“全系统”那个对象上才管得到每一个元素：只设在 App 上时，窗口和按钮仍是默认的 6 秒，对方一卡死，读十几个属性就是一分多钟，按“停”也收不了场
+  static func brisk() { AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.5) }
   init(_ r: NSRunningApplication) {
     running = r; pid = r.processIdentifier; name = r.localizedName ?? "?"; bundleID = r.bundleIdentifier ?? ""
     app = AXUIElementCreateApplication(pid); AXUIElementSetMessagingTimeout(app, 1.5)
@@ -359,6 +361,7 @@ final class Hand {
     if raw != nil, axStr(n.el, "AXValue") != old { did.doubt("the earlier write arrived late"); throw Fail("刚才写的那一下现在才生效，没有再打第二遍，重新看一遍", "text_mismatch") }
     // 只发给这一个 App，但一样要领许可、一样登记、他一敲键盘或一点鼠标就停。读不出原来有没有字的，也先全选，免得接在后面又打一遍
     try using(.keys, pass) { m in if !append, raw == nil || !old.isEmpty { try m.key(Keys.code("a") ?? 0, flags: .maskCommand, to: pid); if raw != nil { did.also(["oldText": "selected, the first letter typed replaces all of it"]) } } else if append { try m.key(125, flags: .maskCommand, to: pid) }
+      if text.isEmpty, !append { try beforeInput(); guard inside() else { throw Fail("光标不在那个框里了，没有清空，重新看一遍", "focus_lost") } /* 焦点要是跑到列表里，这一下删的就是整个列表 */; try m.key(51, flags: [], to: pid) } // 要的是清空：全选以后没有字可打，得按一下删除
       try m.type(text, to: pid) { i in try beforeInput(); if i > 0, !inside() { throw Fail("打到一半光标跑到别处去了，只打进去 \(i) 个字，重新看一遍", "focus_lost") } }
       if addr { try trim(n.el, inside) { try beforeInput(); try m.key(117, flags: [], to: pid) } } } // 光标跑进别的框（比如密码框）就停
     usleep(80_000); try typed(n.el, was: append ? old : "", words: text, hush: addr) }
@@ -367,6 +370,7 @@ final class Hand {
   func typing(_ s: String) { barText = s }
   // 逐字打完的核对：读得出就必须对得上，空的也不算对；读不出就照实写没核对过
   func typed(_ e: AXUIElement, was: String, words: String, want: String? = nil, hush: Bool = false) throws { guard let now = axAttr(e, "AXValue") as? String else { did.fact(["verified": false]); return }; if let want, now == want { return }
+    if words.isEmpty, was.isEmpty, !now.allSatisfy(\.isWhitespace) { did.doubt("the box is still not empty"); throw Fail("没清空，框里还有字", "text_mismatch") }
     if !Self.landed(now, was: was, words: words) { did.doubt("what was typed does not match"); throw Fail("打完字读回来对不上" + (hush ? "" : "：\(Self.q(now, 60))"), "text_mismatch") } }
   private func isInWeb(_ e: AXUIElement) -> Bool { var c: AXUIElement? = e; for _ in 0..<40 { guard let x = c else { return false }; if axStr(x, "AXRole") == "AXWebArea" { return true }; c = axEl(x, "AXParent") }; return false }
 
@@ -453,9 +457,22 @@ final class Hand {
   }
 
   // 窗口里最大的那块能滚的地方
-  func mainArea(_ w: AXUIElement) -> AXUIElement? {
-    func areas(_ e: AXUIElement, _ d: Int) -> [AXUIElement] { d > 12 ? [] : (axAttr(e, "AXChildren") as? [AXUIElement] ?? []).flatMap { (axStr($0, "AXRole") == "AXScrollArea" ? [$0] : []) + areas($0, d + 1) } }
-    return areas(w, 0).max { (axFrame($0).map { $0.width * $0.height } ?? 0) < (axFrame($1).map { $0.width * $0.height } ?? 0) } }
+  // 太慢没找完的，交回空：只找到一半时，手上那块多半是侧栏，滚它、在它里头数第几个都是错的
+  private(set) var skimmed = false
+  func mainArea(_ w: AXUIElement) -> AXUIElement? { skimmed = false
+    // 一层一层往里找，外面的先找到。表格、列表、网页里头不再往下：几千行一格一格问过去，要好几秒，期间按“停”都没反应
+    // 找到一块就不再往它里头找：里头的不会比它大，正文几千样，问到时限也问不完
+    var found: [AXUIElement] = [], layer = [w]; let end = mono() + 4000
+    // 等满了还没答上来的，不能当成“没有”：没答的那一支多半正是正文
+    func ask(_ e: AXUIElement, _ k: String) -> CFTypeRef? { let t = mono(); var v: CFTypeRef?; if AXUIElementCopyAttributeValue(e, k as CFString, &v) == .cannotComplete, mono() - t > 1000 { skimmed = true }; return v }
+    func enough() -> Bool { if !skimmed, mono() > end { skimmed = true }; return skimmed || stopped() }
+    for _ in 0...12 { var next: [AXUIElement] = []
+      for e in layer { if enough() { return nil }; let kids = ask(e, "AXChildren") as? [AXUIElement] ?? []; if skimmed { return nil }
+        for x in kids { if enough() { return nil }; let r = ask(x, "AXRole") as? String ?? ""; if skimmed { return nil }; if r == "AXScrollArea" { found.append(x); continue }; if !["AXTable", "AXOutline", "AXList", "AXWebArea"].contains(r) { next.append(x) } } }
+      if next.isEmpty { break }; layer = next }
+    // 比大小的时候才卡住的，也一样：正文那块问不出多大，不能让侧栏赢
+    var best: AXUIElement?, most = -1.0; for e in found { if enough() { return nil }; let t = mono(), f = axFrame(e); if f == nil, mono() - t > 1000 { skimmed = true; return nil }; let a = f.map { $0.width * $0.height } ?? 0; if a > most { (best, most) = (e, a) } }
+    return best }
   // 上一回自己滚的是哪边、滚到了哪儿。“往回一点”靠它；滚动条不在那儿了（他自己滚过、换了窗口）就不作数
   private var rolled: (win: AXUIElement, up: Bool, to: Double)?
   private(set) var ended = false // 上一回滚：早就到头了，一点没动
@@ -465,7 +482,7 @@ final class Hand {
   // back：这一下本身就是“往回”。他再说“再往回一点”，还是这个方向，不能弹回去
   func scroll(_ dir: String, pages: Double, back: Bool = false) async throws {
     let old = start, p = try await pass({ 0 }, { _ in .ok }); guard let w = window else { throw Fail("没有窗口") }
-    let up = dir == "up", best = mainArea(w); rolled = nil; ended = false
+    let up = dir == "up", best = mainArea(w); rolled = nil; ended = false; if best == nil, skimmed { throw Fail("\(name) 回得太慢，没找全哪儿能滚，没有动。过一会儿再试") }
     if let a = best, let bar = axEl(a, "AXVerticalScrollBar"), let v = axAttr(bar, "AXValue") as? NSNumber, let af = axFrame(a) {
       let content = (axAttr(a, "AXChildren") as? [AXUIElement] ?? []).compactMap { axFrame($0)?.height }.max() ?? af.height * 3
       let step = pages * af.height * Self.page / max(1, content - af.height)

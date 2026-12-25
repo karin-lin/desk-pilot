@@ -182,7 +182,9 @@ final class Wire {
   private final class Turn { var permit: SendPermit?; var posted: () -> Void = {}; var valid: () -> Bool = { true }; let line: Data, piece: (String?) -> Void; var give: ((Result<String, Error>) -> Void)?, said = "", at = DispatchTime.now()
     init(_ l: Data, _ p: @escaping (String?) -> Void, _ g: @escaping (Result<String, Error>) -> Void) { line = l; piece = p; give = g }
     func finish(_ r: Result<String, Error>) { let g = give; give = nil; g?(r) } }
-  private let q = DispatchQueue(label: "brain"), send: (Data) throws -> Void, patience: Double; private var buf = Data(), turns: [Turn] = [], dead: Error?
+  // pen：只管往管道里写。那头不读的时候写会堵住，跟别的事排在一条队上，“60 秒没有回答”和喊停就都轮不到了
+  private let q = DispatchQueue(label: "brain"), pen = DispatchQueue(label: "brain.pen"), send: (Data) throws -> Void, patience: Double; private var buf = Data(), turns: [Turn] = []; private var dead: Error? { didSet { gone.withLock { _over = dead != nil } } }
+  private let gone = NSLock(); private var _over = false; var over: Bool { gone.withLock { _over } } // 会话已经断了：不用等到问的时候才知道
   init(patience: Double = 60, _ send: @escaping (Data) throws -> Void) { self.patience = patience; self.send = send }
   func ask(_ line: Data, _ piece: @escaping (String?) -> Void) async throws -> String {
     try await ask(line, piece, valid: { true })
@@ -216,7 +218,7 @@ final class Wire {
       }
       return
     }
-    t.at = .now(); do { try send(t.line); t.posted() } catch { drop(Fail("Claude 会话断了")) } }
+    t.at = .now(); pen.async { [self] in if over { return } /* 排着没写的时候已经喊停、断线：不再发出去 */; do { try send(t.line); t.posted() } catch { q.async { self.drop(Fail("Claude 会话断了")) } } } }
   // 60 秒一点动静都没有才算没回答。不等了以后它还占着位置：迟到的那段要由它吞掉
   private func watch(_ t: Turn) { q.asyncAfter(deadline: t.at + patience) { [weak self, weak t] in guard let self, let t, t.give != nil else { return }; if t.at + self.patience > .now() { self.watch(t) } else { t.finish(.failure(Fail("Claude 60 秒没有回答"))) } } }
   private func drop(_ e: Error) { dead = dead ?? e; let all = turns; turns = []; for t in all { t.finish(.failure(dead!)) } }
@@ -225,7 +227,7 @@ final class Wire {
   private func got(_ l: Data) {
     guard let t = turns.first, let j = try? JSONSerialization.jsonObject(with: l) as? [String: Any] else { return }; t.at = .now()
     if j["type"] as? String == "result" { turns.removeFirst(); let s = j["result"] as? String ?? ""
-      t.finish((j["is_error"] as? Bool) == true ? .failure(Fail(s.isEmpty ? "Claude 没有回答" : s)) : .success(s))
+      t.finish((j["is_error"] as? Bool) == true ? .failure(Fail(s.isEmpty ? "Claude 没有回答" : s, "claude_error")) : .success(s))
       while let n = turns.first { if n.give == nil { turns.removeFirst(); continue }; post(n); break }; return }
     // 整段字到齐后，命令行还要跑 0.3 秒左右的收尾钩子才报这一问结束。是完整的 JSON 就先交卷，但位置还占着，等它真结束了才放下一问。
     // 必须和一路收到的字一样：掉登录、额度挡住这类报错也长成一段回答，但它没有一路说过来，要等结束那行说明是出错

@@ -24,13 +24,16 @@ enum Seam {
   static func land(_ s: String, clean: Bool = false) { l.withLock { guard on else { return }; seq += 1; lands_.append(Land(what: s, clean: clean, seq: seq, hold: holdUsed ? -1 : holdSeq, fresh: seamsSince == 0)); if !clean { holdUsed = true } }; hit("落地 " + s) }
   static func leak(_ s: String) { l.withLock { leaks_.append(s) } }
 }
-final class Node2 { var a: [String: Any] = [:], acts: [String] = [], set: ((String, Any) -> AXError)?, act: ((String) -> AXError)? }
+// 这一问是什么时候放行的（最后一次查有没有新话）。照“问出去”的时候记会晚：机器忙时线程隔一会儿才轮到，中间他说完的话就显得在这一问前面
+enum Asked { private static let l = NSLock(); private static var t = 0; static func mark() { let k = Seam.clock; l.withLock { t = k } }; static func take(_ now: Int) -> Int { l.withLock { defer { t = 0 }; return t > 0 ? t : now } } }
+var fakeOpened: (() -> Void)?, fakeID: String? // 测试用：打开 App 或网页的那一刻；打开来的那个自称是谁
+final class Node2 { var dead: Double? /* 问它什么都答不上来：先等这么多毫秒，再报没问成 */, deadOn: String? /* 只有问这一样才答不上来 */; var a: [String: Any] = [:], acts: [String] = [], set: ((String, Any) -> AXError)?, act: ((String) -> AXError)? }
 enum Tree { static let l = NSRecursiveLock(); static var all: [pid_t: Node2] = [:]; static var next: pid_t = 800_000
   static func id(_ e: AXUIElement) -> pid_t { var p: pid_t = 0; AXUIElementGetPid(e, &p); return p }
   static func make(_ role: String, _ a: [String: Any] = [:], acts: [String] = [], kids: [AXUIElement] = []) -> AXUIElement { l.withLock { next += 1; let n = Node2(); n.a = a; n.a["AXRole"] = role; n.acts = acts; n.a["AXChildren"] = kids; all[next] = n; return AXUIElementCreateApplication(next) } }
   static func at(_ e: AXUIElement) -> Node2? { l.withLock { all[id(e)] } } }
 func axv(_ r: CGRect) -> [String: Any] { var p = r.origin, s = r.size; return ["AXPosition": AXValueCreate(.cgPoint, &p)!, "AXSize": AXValueCreate(.cgSize, &s)!] }
-@discardableResult func AXUIElementCopyAttributeValue(_ e: AXUIElement, _ k: CFString, _ v: UnsafeMutablePointer<CFTypeRef?>) -> AXError { Seam.hit("读"); return Tree.l.withLock { guard let n = Tree.all[Tree.id(e)] else { return .invalidUIElement }; guard let x = n.a[k as String] else { return .noValue }; v.pointee = x as AnyObject; return .success } }
+@discardableResult func AXUIElementCopyAttributeValue(_ e: AXUIElement, _ k: CFString, _ v: UnsafeMutablePointer<CFTypeRef?>) -> AXError { Seam.hit("读"); return Tree.l.withLock { guard let n = Tree.all[Tree.id(e)] else { return .invalidUIElement }; if let d = n.dead, n.deadOn == nil || n.deadOn == k as String { VT.add(d); return .cannotComplete }; guard let x = n.a[k as String] else { return .noValue }; v.pointee = x as AnyObject; return .success } }
 @discardableResult func AXUIElementCopyMultipleAttributeValues(_ e: AXUIElement, _ ks: CFArray, _ o: AXCopyMultipleAttributeOptions, _ out: UnsafeMutablePointer<CFArray?>) -> AXError { Seam.hit("读"); return Tree.l.withLock { guard let n = Tree.all[Tree.id(e)] else { return .invalidUIElement }; out.pointee = (ks as! [String]).map { n.a[$0].map { $0 as AnyObject } ?? NSNull() } as CFArray; return .success } }
 @discardableResult func AXUIElementCopyActionNames(_ e: AXUIElement, _ out: UnsafeMutablePointer<CFArray?>) -> AXError { Seam.hit("读"); out.pointee = (Tree.at(e)?.acts ?? []) as CFArray; return .success }
 @discardableResult func AXUIElementCopyElementAtPosition(_ e: AXUIElement, _ x: Float, _ y: Float, _ out: UnsafeMutablePointer<AXUIElement?>) -> AXError { Seam.hit("读"); return .noValue }
@@ -45,7 +48,7 @@ func axv(_ r: CGRect) -> [String: Any] { var p = r.origin, s = r.size; return ["
 func AXIsProcessTrusted() -> Bool { true }
 func IsSecureEventInputEnabled() -> Bool { false }
 func CGWindowListCopyWindowInfo(_ o: CGWindowListOption, _ w: CGWindowID) -> CFArray? { [] as CFArray }
-func fakeOpen(_ u: [URL], withApplicationAt a: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication { Seam.land("开网页"); return .current }
-func fakeOpenApp(_ a: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication { Seam.land("开应用"); return .current }
+func fakeOpen(_ u: [URL], withApplicationAt a: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication { Seam.land("开网页"); fakeOpened?(); return .current }
+func fakeOpenApp(_ a: URL, configuration: NSWorkspace.OpenConfiguration) async throws -> NSRunningApplication { Seam.land("开应用"); fakeOpened?(); return .current }
 final class FakePaste { static let general = FakePaste(); var changeCount = 1; func string(forType t: NSPasteboard.PasteboardType) -> String? { nil }; var types: [NSPasteboard.PasteboardType]? { [] } }
 func fakeTap(tap: CGEventTapLocation, place: CGEventTapPlacement, options: CGEventTapOptions, eventsOfInterest: CGEventMask, callback: @escaping CGEventTapCallBack, userInfo: UnsafeMutableRawPointer?) -> CFMachPort? { Seam.leak("真监听"); return nil }

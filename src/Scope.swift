@@ -64,7 +64,7 @@ final class Reins {
   private let l = NSLock()
   private var gen = 0, nPointer = 0, nKeys = 0, nMods = 0 /* 按过、松过几回 ⌘⇧⌥⌃ */, nHuman = 0, nEpoch = 0, nStop = 0, stopWhy = "cancelled"
   private var any = -1e9, hands = -1e9 /* 除了光挪鼠标以外的最近一次 */, tPointer = -1e9, tKeys = -1e9, heard = -1e9, last: (scope: Scope?, by: String, why: String) = (.pointer, "", "owner_took_over"), hard: (scope: Scope?, by: String, why: String) = (.all, "", "owner_took_over") /* 除了光挪鼠标以外的最近一次：只用键盘的时候和它冲突的是这个 */
-  private var tType = -1e9, tMove = -1e9 /* 最近一次光挪鼠标 */, tClick = -1e9 /* 最近一次点、拖、滚 */, dim = -1e9 /* 最近一次“做到一半、说不准”是什么时候 */, touches: [(t: Double, pid: pid_t, p: CGPoint?, mouse: Bool)] = [] // 他敲过、点过的：什么时候、当时最前面是谁、点在哪、是不是鼠标。一路滚下来一秒上百条，留够四千条，免得把更早点过的那一下挤掉
+  private var tType = -1e9, tMove = -1e9 /* 最近一次光挪鼠标 */, tClick = -1e9 /* 最近一次点、拖、滚 */, dim = -1e9 /* 最近一次“做到一半、说不准”是什么时候 */, touches: [(t: Double, pid: pid_t, p: CGPoint?, mouse: Bool, press: Bool)] = [] // 他敲过、点过的：什么时候、当时最前面是谁、点在哪、是不是鼠标、是不是按下去（滚轮、拖、松开不算）。一路滚下来一秒上百条，留够四千条，免得把更早点过的那一下挤掉
   static var front: () -> pid_t = { Front.shared.current } // 监听线程上问的，不能现查系统
   private var on = false, last_ = Cut(), look = false, busy = false, channel = Channel.none, used = false, base = (0, 0), calmed = (0, 0), fell: [String] = []
 
@@ -111,7 +111,7 @@ final class Reins {
 
   // —— 他动了 —— s 为空：只说明他在（比如松开一个键），多等一会儿，不打断也不作废什么
   func human(_ s: Scope?, _ by: String, at p: CGPoint? = nil) { let f = s == nil || s == .pointer ? 0 : Self.front(); l.withLock { rested(); any = mono(); if s != .pointer { hands = any }; guard let s else { return }
-    last = (s, by, "owner_took_over"); nPointer += 1; tPointer = any; if s == .keyboard { tType = any } else if s == .pointer { tMove = any } else { tClick = any }; if s != .pointer { hard = last; nKeys += 1; if by.hasPrefix("modifier key") { nMods += 1 }; tKeys = any; nHuman += 1; touches.append((any, f, p, s == .all)); if touches.count > 4096 { touches.removeFirst() } }
+    last = (s, by, "owner_took_over"); nPointer += 1; tPointer = any; if s == .keyboard { tType = any } else if s == .pointer { tMove = any } else { tClick = any }; if s != .pointer { hard = last; nKeys += 1; if by.hasPrefix("modifier key") { nMods += 1 }; tKeys = any; nHuman += 1; touches.append((any, f, p, s == .all, s != .all || by == "mouse down")); if touches.count > 4096 { touches.removeFirst() } }
     if s.hits(channel) { seize(s, by) } } }
   // 不是从监听知道的：比如光标不在自己放的地方了
   func take(_ s: Scope, _ by: String) { l.withLock { seize(s, by) } }
@@ -143,10 +143,12 @@ final class Reins {
   func taps(since t: Double) -> Int { l.withLock { touches.filter { $0.t >= t }.count } } // 从 t 起他点过、敲过、滚过几下。监听断过的不算在里头：那不是他点的
   func typed(since t: Double) -> Bool { l.withLock { tType > t } } // 从 t 起他敲过键盘没有
   // 从 t 起他在这个 App 的窗口上点过、拖过、滚过没有。在别的窗口上滚一下不算，那不是要用它。不知道在哪儿的算点过：宁可不动他的前台
-  func clicked(_ pid: pid_t, since t: Double, owner: (CGPoint) -> pid_t?) -> Bool { let q = l.withLock { touches.filter { $0.mouse && $0.t > t } }; return q.contains { x in (x.p.map { owner($0) ?? x.pid } ?? pid) == pid } }
+  func clicked(_ pid: pid_t, since t: Double, press: Bool = false /* 只认按下去的 */, owner: (CGPoint) -> pid_t?) -> Bool { let q = l.withLock { touches.filter { $0.mouse && $0.t > t && ($0.press || !press) } }; return q.contains { x in (x.p.map { owner($0) ?? x.pid } ?? pid) == pid } }
   func moused(since t: Double) -> Bool { l.withLock { max(tMove, tClick) > t } } // 碰过鼠标没有，光挪一下也算
   // 从 t 起，他有没有在这个 App 里敲过、点过。点的看那一点现在是谁的窗口（没窗口就看当时最前面是谁），敲的看当时最前面是谁
   func touched(_ pid: pid_t, since t: Double, owner: (CGPoint) -> pid_t?) -> Bool { let q = l.withLock { touches.filter { $0.t > t } }; return q.contains { x in (x.p.flatMap(owner) ?? x.pid) == pid } }
+  // 从 t 起他去过别处没有：点了 Dock、别的 App，或者在别的 App 里敲过。to 是后来盖到最前面的那个：点的地方现在归它，说不清当时点的是谁，不算
+  func strayed(from pid: pid_t, to now: pid_t, since t: Double, owner: (CGPoint) -> pid_t?) -> Bool { let q = l.withLock { touches.filter { $0.t > t && $0.press } }; return q.contains { x in let o: pid_t? = x.p.map(owner) ?? x.pid; return o != pid && o != now && o != getpid() } }
 
   // —— 开工和收工 ——
   func check(_ m: Mark?) throws { try l.withLock { if let m, m.gen != gen { throw Err(cause, "排队的时候被打断了，没有做。重新 observe 再决定") } } }

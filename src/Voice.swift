@@ -52,7 +52,7 @@ final class MicSource: DeviceSource {
   private let make: () throws -> (AVAudioEngine, AVAudioNode); private var engine: AVAudioEngine?, node: AVAudioNode?, watch: NSObjectProtocol?
   // 自检会换成离线引擎，验证“停引擎、拆监听”真的生效，又不碰麦克风
   init(_ make: @escaping () throws -> (AVAudioEngine, AVAudioNode) = { let e = AVAudioEngine(); return (e, e.inputNode) }) { self.make = make }
-  var running: Bool { engine?.isRunning ?? false }
+  var running: Bool { l.withLock { engine }?.isRunning ?? false }
   func permit() async throws {
     #if TESTING
     throw Fail("测试版不开真麦克风") // 一开就会弹系统权限框
@@ -73,14 +73,16 @@ final class MicSource: DeviceSource {
     }
     n.installTap(onBus: 0, bufferSize: 1024, format: n is AVAudioInputNode ? nil : f) { b, when in sink(b,when) }; e.prepare()
     do { try e.start() } catch { n.removeTap(onBus: 0); throw error }
-    engine = e; node = n
     // 配置变化时不要把两台设备的语音拼成同一条命令。
-    watch = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object:e, queue:nil) { [weak self] _ in
+    let w = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object:e, queue:nil) { [weak self] _ in
       self?.changed()
     }
+    l.withLock { engine = e; node = n; watch = w }
   }
   // 引擎整个丢掉：只停不丢的话输入设备可能还占着，系统的录音橙点不灭
-  func stop() { if let w = watch { NotificationCenter.default.removeObserver(w); watch = nil }; node?.removeTap(onBus: 0); engine?.stop(); node = nil; engine = nil }
+  // 说完收尾的和识别出错收尾的可能同时来：先一次取走再拆，后到的那条拿到空的
+  private let l = NSLock()
+  func stop() { let (w, n, e) = l.withLock { () -> (NSObjectProtocol?, AVAudioNode?, AVAudioEngine?) in defer { watch = nil; node = nil; engine = nil }; return (watch, node, engine) }; if let w { NotificationCenter.default.removeObserver(w) }; n?.removeTap(onBus: 0); e?.stop() }
 }
 
 // 音频文件当声音来源。默认像真麦克风那样每 0.1 秒给一块，没东西放就给安静；fast 是一口气放完
