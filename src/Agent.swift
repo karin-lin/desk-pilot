@@ -40,6 +40,7 @@ enum Store {
   static var pace: Pace { get { saved } set { saved = newValue } }
   #endif
   private static var saved: Pace { get { d.string(forKey: "pace").flatMap(Pace.init(rawValue:)) ?? .balanced } set { d.set(newValue.rawValue, forKey: "pace") } } // 动作快慢，只有他能在菜单里改，小窗和 Claude Code 那边都听这一个
+  static var recheck: Bool { get { d.object(forKey: "recheck") as? Bool ?? true } set { d.set(newValue, forKey: "recheck") } } // 看屏时边做边核对新画面。12-26 机主点头，默认开，菜单里能关
   static var talk: Bool { get { d.bool(forKey: "talk") } set { d.set(newValue, forKey: "talk") } } // 连续对话，默认关
 }
 
@@ -55,7 +56,8 @@ final class Agent {
   var traced: (String) -> Void = { _ in }  // 这次任务的运行记录文件名
   static var think: (String, String) throws -> Thinker = { try Brain(model: $0, system: $1) }
   let sight = SceneFeed()
-  var recheck: Recheck.Limits? // 动作之间、动作进行中拿新画面再问一句。空着 = 关。没有界面能打开它：要多发画面，等机主点头
+  private var _recheck: Recheck.Limits?
+  var recheck: Recheck.Limits? { get { lock.withLock { _recheck } } set { lock.withLock { _recheck = newValue } } } // 动作之间、动作进行中拿新画面再问一句。空着 = 关。小窗照菜单里的开关来；只在开着连续看屏时有用，每一轮开头看一次
   private var latestSpeech: UtteranceTiming?, glance: Recheck? // 这一轮的画面复核，没开就是空
   private var words: [String] = [], toldMenus: Set<String> = []
   private var revision: UInt64 = 0, activeRevision: UInt64?
@@ -798,7 +800,7 @@ final class Agent {
           return end(done && (j["ok"] as? Bool ?? true), say.isEmpty ? (done ? "做完了。" : "没有可做的动作。") : say, code: "model_gave_up") }
         // 一页一页往下找：每次回的话可以一字不差，可清单一直在变，不算原地打转
         let rolling = !steps.isEmpty && steps.allSatisfy { $0["do"] as? String == "scroll" } && listed != lastListed
-        if !(r.hushed && r.real == 0 || idle) { repeats = raw == last && !rolling ? repeats + 1 : 0; last = raw; lastListed = listed } else if barred >= 3, !hasWords, !pausing { return end(false, "窗口一直在变，试了三次都没等到能放心动手的时候，我先停下。", code: "no_change") } /* 一步没做的那一轮不算试过，前面真试过的照样记着 */; if repeats >= 2, !hasWords, !pausing { return end(false, "同一步试了三次界面都没变化，我先停下。", code: "no_change") }
+        if !(r.hushed && r.real == 0 || idle) { repeats = raw == last && !rolling ? repeats + 1 : 0; last = raw; lastListed = listed } else if barred >= 3, !hasWords, !pausing { return end(false, "窗口一直在变，试了三次都没等到能放心动手的时候，我先停下。这个窗口要是本来就一直在动，可以在菜单里关掉「看屏时边做边核对」再试。", code: "no_change") } /* 一步没做的那一轮不算试过，前面真试过的照样记着 */; if repeats >= 2, !hasWords, !pausing { return end(false, "同一步试了三次界面都没变化，我先停下。", code: "no_change") }
         var res = res0; let failed = r.failed, cutIn = r.cutIn || r.taken
         let look2 = look || !extra.isEmpty
         // 快速收尾：模型说做完了、每步都成功、而且它预告的新文字真的出现了，就不用再问一轮

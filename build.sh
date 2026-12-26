@@ -4,7 +4,7 @@ set -euo pipefail; cd "$(dirname "$0")"; A=${OUT:-build}/DeskPilot.app; rm -rf "
 cat > "$A/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>com.karin.deskpilot</string><key>CFBundleName</key><string>DeskPilot</string><key>CFBundleExecutable</key><string>DeskPilot</string>
-<key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>2.0.1</string><key>CFBundleVersion</key><string>21</string><key>LSMinimumSystemVersion</key><string>26.0</string><key>LSUIElement</key><true/>
+<key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>2.0.2</string><key>CFBundleVersion</key><string>22</string><key>LSMinimumSystemVersion</key><string>26.0</string><key>LSUIElement</key><true/>
 <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string><key>CFBundleLocalizations</key><array><string>zh-Hans</string><string>ja</string><string>en</string></array>
 <key>NSMicrophoneUsageDescription</key><string>普通语音在本机识别。开启原生模式并单独确认后，原声和授权窗口画面会发给所选的 OpenAI 或 Google。翻页模式还会发送动作状态。</string><key>NSSpeechRecognitionUsageDescription</key><string>把你说的话在本机转成文字。</string>
 </dict></plist>

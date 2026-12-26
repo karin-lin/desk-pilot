@@ -5,7 +5,7 @@ import ScreenCaptureKit
 struct Err: Error { let code: String, msg: String; init(_ c: String, _ m: String) { code = c; msg = m } }
 
 final class Controller {
-  static let version = "2.0.1"
+  static let version = "2.0.2"
   // window：按窗口截的还是按整屏截的；wins：画面里画了哪几个窗口；windows、human：截之前的窗口指纹和真人计数，动手前拿来比；box：那时窗口在哪儿；page：那时在哪个网页；focus：那时光标在哪个框里；cut：窗口有一截没画出来；off：截图服务报的位置和窗口清单对不上的那几扇，各差多少（画面的范围照清单写）
   struct Frame { var id = ""; let map: Map; let img: CGImage; let time: Double; let windows: Int; let human: Int; let window: Bool; let wins: Set<Int>; let asked: CGRect?; let side: Double /* 当初怎么截的，核对时照样再截一张 */; var box = CGRect.null, page = "", focus: Spot?, cut = false, off: [Int: [Int]] = [:], veiled = false /* 地址栏的候选列表涂掉了 */ }
   struct Spot { let el: AXUIElement, r: CGRect?, role: String

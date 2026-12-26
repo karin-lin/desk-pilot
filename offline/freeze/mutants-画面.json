@@ -629,5 +629,31 @@
 "tests": [
 "画面"
 ]
+},
+{
+"name": "看画面·出厂没打开",
+"file": "Panel",
+"edits": [
+[
+"agent.recheck = Store.recheck ? .init() : nil\n    agent.status",
+"agent.recheck = nil\n    agent.status"
+]
+],
+"tests": [
+"画面"
+]
+},
+{
+"name": "看画面·关了也照开",
+"file": "Panel",
+"edits": [
+[
+"agent.recheck = Store.recheck ? .init() : nil\n    agent.status",
+"agent.recheck = .init()\n    agent.status"
+]
+],
+"tests": [
+"画面"
+]
 }
 ]

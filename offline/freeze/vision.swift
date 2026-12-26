@@ -50,7 +50,7 @@ final class Tally: @unchecked Sendable { private let l = NSLock(); private var n
 final class Cues: @unchecked Sendable { private let l = NSLock(); private var d: [String: Int] = [:]; func put(_ k: String) { let c = Seam.clock; l.withLock { if d[k] == nil { d[k] = c } } }; func first(_ k: String) -> Bool { let c = Seam.clock; return l.withLock { if d[k] != nil { return false }; d[k] = c; return true } }; subscript(_ k: String) -> Int { l.withLock { d[k] ?? 0 } } } // 每样只记头一回，和落地共用一个钟
 // 一台戏：小窗、假桌面、真看屏会话、假命令行
 @MainActor final class Stage { let r: Rig, s: Feeder, c: CLI, same: Flag, cue = Cues()
-  static func up(front: Bool = true, look: Bool = false, on: Recheck.Limits? = .init(), _ say: @escaping (Int, World) -> String) async -> Stage { let r = Rig(front: front, look: look) { _, _, _ in enough }, f = Flag(), s = Feeder(r.m.agent.sight.rig { _ in f.on }); await s.open(); let c = CLI(r.w, say); Agent.think = { _, _ in FreshLine(c) }; if r.m.agent.recheck != nil { Seam.leak("复核出厂就开着") }; r.m.agent.recheck = on; s.show(plainA); return Stage(r, s, c, f) }
+  static func up(front: Bool = true, look: Bool = false, on: Recheck.Limits? = .init(), _ say: @escaping (Int, World) -> String) async -> Stage { let r = Rig(front: front, look: look) { _, _, _ in enough }, f = Flag(), s = Feeder(r.m.agent.sight.rig { _ in f.on }); await s.open(); let c = CLI(r.w, say); Agent.think = { _, _ in FreshLine(c) }; if r.m.agent.recheck == nil { Seam.leak("复核出厂没开着") }; r.m.agent.recheck = on; s.show(plainA); return Stage(r, s, c, f) }
   private init(_ r: Rig, _ s: Feeder, _ c: CLI, _ f: Flag) { self.r = r; self.s = s; self.c = c; same = f }
   var n: [Int] { counts(r.w) }
   func said(_ k: Int) -> String { let m = c.mains; return m.indices.contains(k) ? m[k].text : "" }
@@ -63,9 +63,14 @@ func plan(_ n: Int, _ w: World) -> String { n == 1 ? reply(three(w)) : enough }
   for (name, pic, stop) in [("B", red, true), ("不是 B 的别的变化", blue, false), ("没变化", nil as Paint?, false)] { guard part() else { continue }; let t = await Stage.up(plan), s = t.s, r = t.r; whenPressed(r.w) { if let pic { s.show(pic) } }; r.start(); let y = await r.idle(30), a = t.c.asks, k = a.first { $0.check }, press = Seam.lands.first { $0.what == "做 AXPress" }?.seq ?? -1
     ok("画面·第 1 步做完以后\(pic == nil ? name : "出现" + name)：\(stop ? "后面两步一下没做" : "三步照做")", y && t.n == (stop ? [1, 0, 0] : [1, 1, 1]) && t.c.checked == (stop ? ["红"] : pic == nil ? [] : ["蓝"]) && (pic == nil || press > 0 && k!.at > press), t.story())
     if stop { ok("画面·拦下以后重新提问：说明为什么没做，做过的不重来", a.count == 3 && t.said(1).contains("NOT RUN: after seeing the new picture you said to stop: red box") && t.said(1).contains("1 ok") && r.between(k!.at).isEmpty, "\(a.map { ($0.check, $0.shade) }) \(t.said(1).suffix(300)) \(t.story())") }; await t.end() }
-  // 同一个 B，没开复核：出厂就是这样，不会因为画面停
-  if part() { let t = await Stage.up(on: nil, plan), s = t.s; whenPressed(t.r.w) { s.show(red) }; t.r.start(); let y = await t.r.idle(30); ok("画面·没开复核（出厂就是这样）：B 出现也照做三步，画面一张都不多发", y && t.n == [1, 1, 1] && t.c.checked.isEmpty, t.story()); await t.end() }
+  // 同一个 B，菜单里关了复核：不会因为画面停
+  if part() { let t = await Stage.up(on: nil, plan), s = t.s; whenPressed(t.r.w) { s.show(red) }; t.r.start(); let y = await t.r.idle(30); ok("画面·菜单里关了复核：B 出现也照做三步，画面一张都不多发", y && t.n == [1, 1, 1] && t.c.checked.isEmpty, t.story()); await t.end() }
   if part() { let t = await Stage.up(plan); t.r.m.agent.sight.stop(); t.r.start(); let y = await t.r.idle(30); ok("画面·开了复核、没在看屏：不问也不发画面，照旧做", y && t.n == [1, 1, 1] && t.c.checked.isEmpty, t.story()); await t.end() }
+  // 菜单里关掉以后新开的小窗也是关的，再打开又回来
+  if part() { let was = Store.recheck; Store.recheck = false; let off = Rig { _, _, _ in enough }, a = off.m.agent.recheck == nil; Store.recheck = true; let on = Rig { _, _, _ in enough }, b = on.m.agent.recheck != nil; Store.recheck = was; ok("画面·开关记得住：关了就是关，开了就是开", a && b, "\(a) \(b)"); await off.end(); await on.end() }
+  // 按真模型的快慢（12-26 量的，1.4 秒左右）：前两步各让画面变一次，问过照做，三步都做完，慢归慢不能停
+  if part() { let t = await Stage.up(plan), s = t.s; t.c.think = { _, _ in (1400, "{\"go\":true}") }; whenPressed(t.r.w) { s.show(blue) }; let x = Tree.at(t.r.w.field)!, was = x.set!, once = Once(); x.set = { k, v in let r = was(k, v); if k == "AXSelectedText", once.first() { s.show(Paint((20, 60, 220), shift: 60)) }; return r }; t.r.start(); let y = await t.r.idle(30)
+    ok("画面·答得和真模型一样慢：每步都让画面变，问过照样三步做完", y && t.n == [1, 1, 1] && t.c.checked == ["蓝", "蓝"] && t.r.m.result?.1 == true, t.story()); await t.end() }
   // 想的那几秒里就变了：第 1 步也不做
   if part() { let t = await Stage.up(plan), s = t.s; t.c.heard = { a in if !a.check { s.show(red) } }; t.r.start(); let y = await t.r.idle(30); ok("画面·模型想的时候出现 B：第 1 步也不做", y && t.n == [0, 0, 0] && t.c.checked.first == "红", t.story()); await t.end() }
   // —— 二、迟到的 ——

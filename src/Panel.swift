@@ -52,7 +52,7 @@ struct NativeMicGuard {
       if !self.continuousSight && self.nativeActive { self.endNative() }
       if let reason, !self.continuousSight, self.result == nil { self.tell(reason) }
     } }
-    voice.quickEndpoint = true
+    voice.quickEndpoint = true; agent.recheck = Store.recheck ? .init() : nil
     agent.status = { s in onMain { self.status = s } }; agent.answered = { o in onMain { self.early(o) } }
     agent.log = { t, ok in onMain { self.add(t, ok); if ok, let n = self.now { self.steps += 1; self.tasks.set(n, note: "做了 \(self.steps) 步") } } } // 存档里只写步数，不写按钮名和输入的字
     agent.confirm = { q, o, pic in await withCheckedContinuation { c in onMain {
@@ -304,7 +304,7 @@ struct NativeMicGuard {
     }
     let id = UUID(); sightID = id
     let question = "连续查看「" + (app.localizedName ?? "当前应用") + "」的当前窗口？"
-    let disclosure = "最多回看 15 秒。语音提问时，最多两张过往画面和当前截图会发给 Claude，喊停那句话的后半句也算。切窗、暂停、收起或闲置约 20 秒后停止。"
+    let disclosure = "最多回看 15 秒。语音提问时，最多两张过往画面和当前截图会发给 Claude，喊停那句话的后半句也算。" + (Store.recheck ? "做事时画面一变，也会把当时那张发给 Claude 核对，每次约慢一两秒，多用些额度，菜单里能关。" : "") + "切窗、暂停、收起或闲置约 20 秒后停止。"
     sightPrompt = Ask(text:question+"\n"+disclosure,options:["开启看屏","取消"]) { [weak self] index in
       guard let self, self.sightPrompt != nil, self.sightID == id else { return }
       self.sightPrompt = nil
@@ -801,6 +801,7 @@ final class Panel: NSPanel {
     }
     if m.canShowTiming {add("最近一次实时动作计时",menu){self.m.showTiming()}}
     add("连续看屏", menu, on: m.continuousSight) { self.m.toggleSight() }
+    add("看屏时边做边核对", menu, on: Store.recheck) { Store.recheck.toggle(); self.m.agent.recheck = Store.recheck ? .init() : nil }
     if m.busy || m.nativeActive || m.mic != .off { add("结束会话", menu) { self.m.leave() } }
     menu.addItem(.separator())
     add("连续对话：说完一句接着听", menu, on: m.talk) { self.m.talk.toggle(); Store.talk = self.m.talk; if !self.m.talk, self.m.voice.keep { self.m.hush() } }

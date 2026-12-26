@@ -8,7 +8,7 @@ Written in Swift with no third-party dependencies.
 
 English / [简体中文](README.zh-CN.md)
 
-> **Beta.** The logic is covered by a large simulated test suite. Version 2.0.1 has not yet been tested with a real microphone, a real mouse or real apps. It controls your computer, so read [Before you run it](#before-you-run-it) first.
+> **Beta.** The logic is covered by a large simulated test suite. Version 2.0.2 has not yet been tested with a real microphone, a real mouse or real apps. It controls your computer, so read [Before you run it](#before-you-run-it) first.
 >
 > The interface, spoken commands and code comments are in Chinese. Some English and Japanese phrases are understood too.
 
@@ -98,8 +98,8 @@ They run in a macOS sandbox with made-up windows, events and audio. They cannot 
 
 What the tests cannot tell you:
 
-- Nothing has been checked against a real microphone, or real apps, in 2.0.1. An earlier version (1.4) passed 47 of 48 real-mouse checks in a dedicated test window. The remaining one stopped without clicking.
-- An optional check compares a fresh picture of the window between steps. It is off, and there is no setting for it. With it off, a change that shows only in the pixels and not in the interface text can be missed.
+- Nothing has been checked against a real microphone, or real apps, in 2.0.2. An earlier version (1.4) passed 47 of 48 real-mouse checks in a dedicated test window. The remaining one stopped without clicking.
+- While continuous viewing is on, a change in the picture during a task is sent to Claude for a second look before the next step. This is on by default, adds roughly one to two seconds each time and uses more of your quota. Turn it off in the menu with 「看屏时边做边核对」. Without continuous viewing, with the check off, or in a browser, a change that shows only in the pixels and not in the interface text can be missed.
 
 ## Code map
 

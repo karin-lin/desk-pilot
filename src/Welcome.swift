@@ -126,7 +126,7 @@ struct GuideView: View { @ObservedObject var g: Guide
     VStack(alignment: .leading, spacing: 8) {
       block("会发给 Claude", "模型 \(m)，算在你自己的 Claude 订阅里", [
         "你派的任务和中途插的话。说的话先在本机变成文字，再发文字。",
-        "你允许过的 App：窗口标题、窗口里的文字、按钮和菜单名，按需附窗口截图。连续看屏时，语音提问还可能附两张历史画面。没允许的 App 最多带上一个名字。",
+        "你允许过的 App：窗口标题、窗口里的文字、按钮和菜单名，按需附窗口截图。连续看屏时，语音提问还可能附两张历史画面；做事时画面一变，也会发当时那张去核对（菜单里能关）。没允许的 App 最多带上一个名字。",
         "从 Claude Code 里用它时，画面和文字由它去发，它还会在 ~/.claude/projects 存一份图。"])
       Text("本次开机以来，小窗问 Claude  \(n.asks) 次，附了 \(n.images) 张图；交给 Claude Code \(g.cc) 次画面。").font(.system(size: 12, weight: .medium)).padding(.leading, 12) }
     block("原生音视频", "默认关闭", ["逐次确认的翻页模式只允许滚动一页。单独授权的 DeskLab 语音演练最多自动翻页 3 次。动作状态返回所选服务。","确认后向 OpenAI GPT-Live（变化时每秒最多 6 帧）或 Google Gemini Live（每秒 1 帧）发送原声和授权窗口，最长 19 秒。Agnes AI 只在另行确认后分析单帧。","可能另计 API 费用，不在上方 Claude 计数中。避开敏感窗口和他人谈话，点停止看屏即退出。"])

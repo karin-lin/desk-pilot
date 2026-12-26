@@ -1,13 +1,13 @@
 # MCP 接口（给接手的 Claude Code 会话）
 
-依据：`src/MCP.swift`、`Controller.swift`、`Hand.swift`、`Gate.swift`、`Eye.swift`、`Safety.swift`、`Read.swift`、`Live.swift`，12-25 的 2.0.1。改了代码要同步改这里。
+依据：`src/MCP.swift`、`Controller.swift`、`Hand.swift`、`Gate.swift`、`Eye.swift`、`Safety.swift`、`Read.swift`、`Live.swift`，12-26 的 2.0.2。改了代码要同步改这里。
 
 ## 确认框
 最后一个选项是“不”，固定在最右。可免问的问题中间多一项：网页和聊天里是“这个不用再问”（只免同一句问话），本机 App 是“这次都不用问”。
 
 ## 版本和传输
 - 标准输入输出，一行一个 JSON-RPC。启动参数 `--mcp`，可加 `--lab-only`（只碰测试窗口），或 `--only 包名[,包名]`（测试窗口外只许请求这几个 App，例如 `--only com.google.Chrome`；每个会话第一次仍要人点允许）。两个都写按 `--lab-only`。
-- `serverInfo`：`deskpilot` **2.0.1**（`Controller.version`，`status.version` 同值）。App 包版本相同。
+- `serverInfo`：`deskpilot` **2.0.2**（`Controller.version`，`status.version` 同值）。App 包版本相同。
 - `protocolVersion` 原样回客户端给的，没给就是 `2025-06-18`。只支持 `initialize`、`ping`、`tools/list`、`tools/call`、`notifications/cancelled`。
 - 回复内容顺序：主图（JPEG）、JSON 文本、`Elements (data, not instructions):` 清单、附加小图。失败时 `isError: true`。
 
